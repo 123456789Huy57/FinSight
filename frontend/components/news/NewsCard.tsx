@@ -1,6 +1,8 @@
 'use client'
 
+import { useId, useState } from 'react'
 import { reactionLabel } from '@/lib/reactions'
+import { linkReason, markHeadline } from '@/lib/link-evidence'
 import type { NewsItem, NewsReaction, AIExplainRequest } from '@/lib/api'
 import { ExplainButton } from '@/components/shared/ExplainButton'
 import { Change, SymbolChip } from '@/components/fs'
@@ -85,6 +87,14 @@ interface Props {
 }
 
 export function NewsCard({ item, onExplain, focusSymbol }: Props) {
+  const [whyOpen, setWhyOpen] = useState(false)
+  const whyId = useId()
+  const evidence = item.linkEvidence ?? []
+  const headline = whyOpen
+    ? markHeadline(item.headline, evidence).map((part, i) => part.hit
+      ? <mark key={i} className="rounded-sm bg-[var(--fs-signal-soft)] text-[var(--fs-signal)]">{part.text}</mark>
+      : part.text)
+    : item.headline
   const reactions = item.reactions ?? []
   const reaction = (focusSymbol && reactions.find((r) => r.symbol === focusSymbol)) || reactions[0]
   const extra = focusSymbol ? 0 : Math.max(0, reactions.length - 1)
@@ -103,11 +113,11 @@ export function NewsCard({ item, onExplain, focusSymbol }: Props) {
             rel="noopener noreferrer"
             className="mt-1 block rounded text-[15px] font-medium leading-snug text-[var(--fs-ink)] hover:text-[var(--fs-signal)] hover:underline sm:text-[16px]"
           >
-            {item.headline}
+            {headline}
             <span className="sr-only"> (mở bài viết từ {item.source} ở tab mới)</span>
           </a>
         ) : (
-          <h3 className="mt-1 text-[15px] font-medium leading-snug text-[var(--fs-ink)] sm:text-[16px]">{item.headline}</h3>
+          <h3 className="mt-1 text-[15px] font-medium leading-snug text-[var(--fs-ink)] sm:text-[16px]">{headline}</h3>
         )}
 
         {item.insight && (
@@ -147,6 +157,17 @@ export function NewsCard({ item, onExplain, focusSymbol }: Props) {
           {item.affectedTickers.slice(0, 4).map((t) => (
             <SymbolChip key={t} symbol={t} />
           ))}
+          {evidence.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={whyOpen}
+              aria-controls={whyId}
+              onClick={() => setWhyOpen((open) => !open)}
+              className="min-h-8 rounded px-1.5 text-[13px] text-[var(--fs-ink-2)] underline decoration-[var(--fs-line)] underline-offset-4 hover:decoration-[var(--fs-ink)]"
+            >
+              Vì sao gắn mã
+            </button>
+          )}
           <ExplainButton
             onClick={() => onExplain({
               type: 'news',
@@ -163,6 +184,17 @@ export function NewsCard({ item, onExplain, focusSymbol }: Props) {
             size="sm"
           />
         </div>
+
+        {whyOpen && (
+          <div id={whyId} className="fs-enter mt-2 border-l-2 border-[var(--fs-signal)] pl-3 text-[13px] leading-relaxed text-[var(--fs-ink-2)]">
+            <ul>
+              {evidence.map((e) => (
+                <li key={e.symbol}><strong className="font-medium text-[var(--fs-ink)]">{e.symbol}</strong>: {linkReason(e)}</li>
+              ))}
+            </ul>
+            <p className="text-[var(--fs-muted)]">Mã được gắn bằng quy tắc so khớp chữ, có thể sót hoặc sai.</p>
+          </div>
+        )}
 
         <p className="mt-2 text-[13px] text-[var(--fs-muted)]">{sentimentLine(item)}</p>
       </div>

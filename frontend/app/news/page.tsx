@@ -1,14 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { NewsCard, classifyImpact } from '@/components/news/NewsCard'
 import type { ImpactClass } from '@/components/news/NewsCard'
-import { ExplainPanel } from '@/components/ai/ExplainPanel'
+import { ExplainPanel } from '@/components/ai/LazyExplainPanel'
 import { ChatWidget } from '@/components/ai/ChatWidget'
 import { Skeleton } from '@/components/shared/Skeleton'
-import { Panel, PageHeader, Segmented } from '@/components/fs'
+import { EmptyState, Panel, PageHeader, Segmented } from '@/components/fs'
 import { getNewsIntelligence } from '@/lib/api'
+import { categoryLabel } from '@/lib/format'
 import type { NewsItem, AIExplainRequest } from '@/lib/api'
 
 // ── Filter config ──────────────────────────────────────────────
@@ -81,7 +82,9 @@ export default function NewsPage() {
     window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`)
   }, [filtersReady, searchQuery, categoryFilter, impactFilter, symbolFilter, sourceFilter])
 
+  const requestId = useRef(0)
   const fetchNews = useCallback(() => {
+    const current = ++requestId.current
     setLoading(true)
     setError(null)
     getNewsIntelligence({
@@ -92,6 +95,7 @@ export default function NewsPage() {
       limit: 200,
     })
       .then((res) => {
+        if (current !== requestId.current) return
         setItems(res?.items ?? [])
         setFeedStatus(res?.status ?? null)
         setFeedSource(res?.source ?? null)
@@ -100,8 +104,12 @@ export default function NewsPage() {
         if (res?.updated_at) setUpdatedAt(res.updated_at)
         else setUpdatedAt(null)
       })
-      .catch(() => setError('Không tải được dữ liệu tin. Vui lòng thử lại.'))
-      .finally(() => setLoading(false))
+      .catch(() => {
+        if (current !== requestId.current) return
+        setItems([])
+        setError('Không tải được dữ liệu tin')
+      })
+      .finally(() => { if (current === requestId.current) setLoading(false) })
   }, [searchQuery, categoryFilter, impactFilter, symbolFilter])
 
   useEffect(() => {
@@ -109,6 +117,9 @@ export default function NewsPage() {
     const timer = window.setTimeout(fetchNews, 250)
     return () => window.clearTimeout(timer)
   }, [fetchNews, filtersReady])
+
+  // Chỉ hiện khung chờ khi chưa có tin nào. Khi đổi bộ lọc thì giữ danh sách cũ, làm mờ đến lúc có tin mới.
+  const firstLoad = loading && items.length === 0
 
   const sources = useMemo(
     () => ['all', ...Array.from(new Set(items.map((i) => i.source)))],
@@ -147,6 +158,7 @@ export default function NewsPage() {
 
         <PageHeader
           title="Tin tức"
+          loading={firstLoad}
           dataMode={feedDataMode}
           asOf={feedAsOf ?? updatedAt}
           source={feedSource}
@@ -169,13 +181,6 @@ export default function NewsPage() {
           </p>
         )}
 
-        {error && (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--fs-line)] bg-white px-4 py-3 text-[13px] text-[var(--fs-down)]">
-            <span>{error}</span>
-            <button type="button" onClick={fetchNews} className="font-medium text-[var(--fs-signal)] underline underline-offset-2">Thử lại</button>
-          </div>
-        )}
-
         {/* Filter bar */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -194,7 +199,7 @@ export default function NewsPage() {
               className={FIELD}
             >
               <option value="">Tất cả danh mục</option>
-              {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+              {categories.map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}
             </select>
             <input
               type="text"
@@ -208,9 +213,9 @@ export default function NewsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <div className="flex max-w-full items-center gap-2">
+            <div className="flex min-w-0 max-w-full items-center gap-2">
               <span className="shrink-0 text-[13px] text-[var(--fs-muted)]">Sắc thái</span>
-              <div className="overflow-x-auto">
+              <div className="min-w-0">
                 <Segmented
                   label="Lọc theo sắc thái"
                   options={IMPACT_FILTERS}
@@ -220,10 +225,11 @@ export default function NewsPage() {
               </div>
             </div>
 
+            {firstLoad && <Skeleton className="h-10 w-full max-w-72 rounded-lg" />}
             {sources.length > 2 && (
               <div className="flex max-w-full items-center gap-2">
                 <span className="shrink-0 text-[13px] text-[var(--fs-muted)]">Nguồn</span>
-                <div className="overflow-x-auto">
+                <div className="min-w-0">
                   <Segmented
                     label="Lọc theo nguồn"
                     options={sources.map((src) => ({ value: src, label: src === 'all' ? 'Tất cả' : src }))}
@@ -241,9 +247,9 @@ export default function NewsPage() {
 
           {/* News feed */}
           <div className="lg:col-span-2">
-            <Panel title="Bản tin" aside={!loading ? <span className="tabular-nums">{filtered.length}/{items.length}</span> : undefined}>
-              <div>
-                {loading ? (
+            <Panel title="Bản tin" aside={!firstLoad ? <span className="tabular-nums">{filtered.length}/{items.length}</span> : undefined}>
+              <div className="fs-swap" aria-busy={loading && !firstLoad}>
+                {firstLoad ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <div key={i} className="space-y-2.5 border-b border-[var(--fs-line)] px-5 py-4 last:border-0">
                       <Skeleton className="h-3 w-24" />
@@ -256,6 +262,8 @@ export default function NewsPage() {
                       </div>
                     </div>
                   ))
+                ) : error ? (
+                  <div role="alert"><EmptyState title={error} action={{ label: 'Thử lại', onClick: fetchNews }} /></div>
                 ) : filtered.length === 0 ? (
                   <div className="px-5 py-12 text-center text-[14px] text-[var(--fs-muted)]">
                     {items.length === 0
@@ -272,7 +280,7 @@ export default function NewsPage() {
                   ))
                 )}
               </div>
-              {!loading && filtered.length > 0 && (
+              {filtered.length > 0 && (
                 <p className="border-t border-[var(--fs-line)] px-5 py-3 text-[13px] text-[var(--fs-muted)]">
                   T+1/T+5 là biến động so với VN-Index, không khẳng định nhân quả. Sắc thái chấm bằng từ điển từ khoá.
                 </p>
@@ -285,7 +293,7 @@ export default function NewsPage() {
 
             <Panel title="Sắc thái theo từ khoá">
               <div className="space-y-3 p-5">
-                {loading ? (
+                {firstLoad ? (
                   Array.from({ length: 4 }).map((_, i) => (
                     <div key={i} className="space-y-1">
                       <div className="flex justify-between">
@@ -307,7 +315,7 @@ export default function NewsPage() {
                             <span className="text-[13px] text-[var(--fs-muted)] tabular-nums">{count}</span>
                           </div>
                           <div className="h-1.5 overflow-hidden rounded-full bg-[var(--fs-surface)]">
-                            <div className="h-full rounded-full bg-[var(--fs-ink-2)]" style={{ width: `${pct}%` }} />
+                            <div className="h-full origin-left rounded-full bg-[var(--fs-ink-2)] transition-transform duration-200" style={{ transform: `scaleX(${pct / 100})` }} />
                           </div>
                         </div>
                       )
@@ -318,7 +326,7 @@ export default function NewsPage() {
 
             <Panel title="Mã được nhắc đến">
               <div className="p-5">
-                {loading ? (
+                {firstLoad ? (
                   <div className="flex flex-wrap gap-2">
                     {Array.from({ length: 6 }).map((_, i) => (
                       <Skeleton key={i} className="h-6 w-12 rounded" />
