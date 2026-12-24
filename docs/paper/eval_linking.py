@@ -1,8 +1,14 @@
-import re, csv, json
+# Chạy từ bất kỳ thư mục nào: python docs/paper/eval_linking.py
+import re, csv, json, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+BACKEND = HERE.parents[1] / 'backend'
+sys.path.insert(0, str(BACKEND))
 from domain.text import normalize_vi
 from domain.ticker_linking import related_symbols as v2
 
-U = [(r['symbol'], r['name']) for r in csv.DictReader(open('/mnt/user-data/uploads/FinSight/backend/scripts/seed_data/symbols.csv', encoding='utf-8'))]
+U = [(r['symbol'], r['name']) for r in csv.DictReader(open(BACKEND / 'scripts/seed_data/symbols.csv', encoding='utf-8'))]
 U += [("VNM","Vinamilk"),("MSN","Masan Group"),("VIC","Vingroup"),("TCB","Techcombank"),("VPB","VPBank"),("STB","Sacombank"),("PLX","Petrolimex"),("VJC","Vietjet Air"),("PNJ","Phu Nhuan Jewelry"),("NVL","Novaland Group")]
 U += [("CEO", "Công ty Cổ phần Tập đoàn C.E.O"), ("TRA", "Công ty Cổ phần Traphaco"),
       ("ZZA", "Công ty Cổ phần Đầu tư Tương Lai"), ("ZZB", "Công ty Cổ phần Lãi Suất Việt"),
@@ -32,7 +38,7 @@ def v1(text, syms):  # repository version before this fix
 
 
 import random
-D = json.load(open('dataset.json', encoding='utf-8'))
+D = json.load(open(HERE / 'linking_eval_dataset.json', encoding='utf-8'))
 def kind(i): return {'R':'real','S':'slug','A':'audit' if int(i[1:])<=6 else 'constructed'}[i[0]]
 def prf(rows):
     tp=sum(r[0] for r in rows); fp=sum(r[1] for r in rows); fn=sum(r[2] for r in rows)
