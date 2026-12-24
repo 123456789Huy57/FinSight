@@ -185,27 +185,23 @@ def _forecast_snapshot(technical: Dict[str, Any]) -> Dict[str, Any]:
         return {
             "direction": "Tích cực nhẹ",
             "horizon": "T+1 đến T+5",
-            "confidence": 58,
             "basis": "Xu hướng tăng và biến động gần nhất chưa phủ định đà giá.",
         }
     if trend == "downtrend" and (daily is None or daily <= 0):
         return {
             "direction": "Tiêu cực nhẹ",
             "horizon": "T+1 đến T+5",
-            "confidence": 58,
             "basis": "Xu hướng giảm và biến động gần nhất vẫn gây áp lực lên giá.",
         }
     if ret_5d is not None:
         return {
             "direction": "Giằng co",
             "horizon": "T+1 đến T+5",
-            "confidence": 48,
             "basis": "Tín hiệu ngắn hạn chưa đồng thuận, nên ưu tiên kịch bản dao động.",
         }
     return {
         "direction": "Chưa rõ hướng",
         "horizon": "T+1 đến T+5",
-        "confidence": 35,
         "basis": "Dữ liệu kỹ thuật chưa đủ để chọn một hướng có ưu thế.",
     }
 
@@ -519,11 +515,11 @@ def explain(payload: Dict[str, Any]) -> Dict[str, Any]:
         '  "bullish_factors": ["điểm tích cực 1", "điểm tích cực 2", "điểm tích cực 3"],\n'
         '  "risk_factors": ["rủi ro 1", "rủi ro 2", "rủi ro 3"],\n'
         '  "watch_next": ["cần theo dõi 1", "cần theo dõi 2", "cần theo dõi 3"],\n'
-        '  "forecast": {"direction": "Tích cực/tiêu cực/giằng co", "horizon": "T+1 đến T+5", "confidence": 0, "basis": "cơ sở dự báo"}\n'
+        '  "forecast": {"direction": "Tích cực/tiêu cực/giằng co", "horizon": "T+1 đến T+5", "basis": "cơ sở của kịch bản"}\n'
         '}\n'
         "Mỗi mảng PHẢI có đúng 3 phần tử. Mỗi phần tử là 1 câu ngắn, cụ thể, có số liệu nếu có trong ngữ cảnh. "
-        "Forecast là kịch bản xác suất tham khảo, không phải lời khuyên giao dịch; confidence phải từ 30 đến 70 "
-        "khi dữ liệu chưa đủ để kiểm định, không được trình bày như sự chắc chắn."
+        "Forecast là kịch bản tham khảo, không phải lời khuyên giao dịch. KHÔNG ghi phần trăm hay xác suất, "
+        "vì chưa có mô hình nào được kiểm định để tính con số đó."
     )
 
     try:
@@ -547,8 +543,8 @@ async def explain_async(payload: Dict[str, Any]) -> Dict[str, Any]:
         "Bạn là FinSight AI — chuyên gia phân tích tài chính thị trường chứng khoán Việt Nam. "
         "Nhiệm vụ: giải thích ngắn gọn, rõ ràng bằng tiếng Việt cho nhà đầu tư cá nhân. "
         "Phân tích PHẢI bao gồm cả Phân tích kỹ thuật (TA) và Phân tích cơ bản (FA). "
-        "KHÔNG đưa khuyến nghị mua/bán/nắm giữ. Hãy đưa một forecast T+1 đến T+5 với hướng, confidence 30-70 "
-        "và cơ sở ngắn gọn. Trả lời ĐÚNG định dạng JSON thuần."
+        "KHÔNG đưa khuyến nghị mua/bán/nắm giữ. Hãy đưa một forecast T+1 đến T+5 với hướng "
+        "và cơ sở ngắn gọn, không ghi phần trăm hay xác suất. Trả lời ĐÚNG định dạng JSON thuần."
     )
     try:
         content = await asyncio.to_thread(

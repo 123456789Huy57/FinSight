@@ -239,14 +239,6 @@ export type NewsItem = {
     caveat: string
     timeframe: string
   }
-  forecast?: {
-    direction: string
-    horizon: string
-    confidence: number
-    basis: string
-    driver?: string
-    timeframe?: string
-  }
 }
 
 export type EventWindow = {
@@ -302,7 +294,6 @@ export type AIExplainResponse = {
   forecast?: {
     direction: string
     horizon: string
-    confidence: number
     basis: string
   }
   technical_snapshot?: {
@@ -690,7 +681,7 @@ export const getNewsIntelligence = async (options: NewsQuery = {}): Promise<News
   if (options.symbol) params.set('symbol', options.symbol.toUpperCase())
   params.set('limit', String(Math.min(200, Math.max(1, options.limit ?? 50))))
   params.set('offset', String(Math.max(0, options.offset ?? 0)))
-  const response = await get<{ items: Array<{ id: string; headline: string; summary: string | null; source: string; timestamp: string; sentiment: string; sentimentScore: number; sentimentMethod: string; category: string | null; relatedSymbols: string[]; linkEvidence?: LinkEvidence[]; reactions: NewsReaction[]; url: string; possibleImpact?: string; observedImpact?: string; impactConfidence?: NewsItem['impactConfidence']; impactDetail?: NewsItem['impactDetail']; forecast?: NewsItem['forecast'] }>; total: number; limit: number; offset: number; source: string | null; dataMode: DataMode | null; asOf: string | null; status: 'disabled' | 'available' | 'no_data' }>(`/api/v1/news?${params.toString()}`)
+  const response = await get<{ items: Array<{ id: string; headline: string; summary: string | null; source: string; timestamp: string; sentiment: string; sentimentScore: number; sentimentMethod: string; category: string | null; relatedSymbols: string[]; linkEvidence?: LinkEvidence[]; reactions: NewsReaction[]; url: string; possibleImpact?: string; observedImpact?: string; impactConfidence?: NewsItem['impactConfidence']; impactDetail?: NewsItem['impactDetail'] }>; total: number; limit: number; offset: number; source: string | null; dataMode: DataMode | null; asOf: string | null; status: 'disabled' | 'available' | 'no_data' }>(`/api/v1/news?${params.toString()}`)
   const impact: Record<string, string> = { positive: 'Tích cực', negative: 'Tiêu cực', neutral: 'Trung lập' }
   return {
     updated_at: response.asOf ?? response.items[0]?.timestamp ?? '',
@@ -706,7 +697,7 @@ export const getNewsIntelligence = async (options: NewsQuery = {}): Promise<News
       affectedTickers: item.relatedSymbols, linkEvidence: item.linkEvidence, url: item.url, category: item.category,
       sentimentScore: item.sentimentScore, sentimentMethod: item.sentimentMethod, reactions: item.reactions,
       possibleImpact: item.possibleImpact, observedImpact: item.observedImpact,
-      impactConfidence: item.impactConfidence, impactDetail: item.impactDetail, forecast: item.forecast })),
+      impactConfidence: item.impactConfidence, impactDetail: item.impactDetail })),
   }
 }
 export const getDataSources = () => get<DataSourcesResponse>('/api/v1/meta')

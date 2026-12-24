@@ -41,3 +41,10 @@ def test_chat_enriches_from_persisted_data_without_legacy_provider_calls(monkeyp
     assert enriched["snapshot"] == {"last_price": 42_400, "volume": 123_000}
     assert enriched["technical_snapshot"]["last_price"] == 42_400
     assert "Kết luận:" in answer
+
+
+def test_scenario_never_carries_a_made_up_probability():
+    for technical in ({}, {"trend": "uptrend"}, {"trend": "downtrend"}, {"ret_5d_pct": 1.2}):
+        scenario = ai_service._forecast_snapshot(technical)
+        assert set(scenario) == {"direction", "horizon", "basis"}
+        assert "%" not in scenario["basis"]

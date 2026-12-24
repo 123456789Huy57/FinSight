@@ -183,3 +183,9 @@
 - Một background worker duy nhất là client Vnstock Community: cài package tùy chọn, nhận `VNSTOCK_API_KEY`, và gắn persistent disk riêng tại `VNSTOCK_HOME` (ví dụ `/data/vnstock`) để giữ device identity. Community chỉ cho một device; không scale worker nhiều instance và không khởi chạy worker song song cùng tài khoản.
 - Web service đặt `MARKET_PROVIDER=vnstock` để đọc đúng nguồn trong PostgreSQL, nhưng không giữ API key, không cần disk định danh và không gọi trực tiếp Vnstock. PostgreSQL là đường chia sẻ bars/snapshots giữa worker và web. Render persistent disk chỉ gắn với một service; cần plan trả phí, chỉ khả dụng lúc runtime, và làm deploy không zero-downtime. Xem [Render persistent disks](https://render.com/docs/disks).
 - Trước khi bật traffic cần xác minh image worker cài `requirements-vnstock.txt`, mount path khớp `VNSTOCK_HOME`, migrations chạy một lần, worker giữ thiết bị qua deploy, `data-status`/`board`/stock API trả `source=vnstock` và snapshot/date mới, web hoạt động không có key/disk, và lỗi upstream không trả `csv-demo`. Chi tiết trong `backend/VNSTOCK_SETUP.md` và `docs/production-operations.md`.
+
+## Bỏ phần trăm dự báo không có mô hình (25/12/2026)
+
+- Mỗi tin từng hiện “Dự báo T+1 đến T+5” kèm 35–65%. Con số này gán cứng trong code (55 nếu tin có mã, 35 nếu không, cộng 5 theo loại tin), không đến từ mô hình hay backtest. Panel Explain cũng có phần trăm gán cứng hoặc do AI tự đặt.
+- `docs/CLAUDE_AUDIT_BRIEF.md` đã nêu nguy cơ người đọc hiểu nhầm đây là xác suất. Nay bỏ hẳn dự báo ở tin tức; Explain chỉ giữ kịch bản theo xu hướng giá, ghi rõ chưa được kiểm định, và prompt cấm AI ghi phần trăm.
+- Chỉ đưa phần trăm trở lại khi có mô hình được chấm trên dữ liệu chưa dùng để xây dựng nó.

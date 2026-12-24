@@ -117,22 +117,13 @@ export function ExplainPanel({ isOpen, onClose, request }: Props) {
                 <p className="text-[13px] font-semibold text-[var(--fs-ink)] leading-relaxed">{active.summary}</p>
               </div>
 
-              {/* Live snapshot */}
+              {/* Kịch bản, không kèm phần trăm vì chưa có mô hình nào được kiểm định */}
               {active.forecast && (
                 <div className="rounded-xl border border-[var(--fs-signal)]/25 bg-[var(--fs-signal-soft)] p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--fs-signal)]">Dự báo tham khảo</p>
-                      <p className="mt-1 text-[20px] font-semibold text-[var(--fs-ink)]">{active.forecast.direction}</p>
-                      <p className="text-[12px] text-[var(--fs-muted)]">{active.forecast.horizon}</p>
-                    </div>
-                    <strong className="text-[26px] tabular-nums text-[var(--fs-signal)]">{Math.round(active.forecast.confidence)}%</strong>
-                  </div>
-                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/80">
-                    <div className="h-full rounded-full bg-[var(--fs-signal)]" style={{ width: `${Math.min(100, Math.max(0, active.forecast.confidence))}%` }} />
-                  </div>
+                  <p className="text-[12px] font-semibold text-[var(--fs-signal)]">Kịch bản tham khảo, {active.forecast.horizon}</p>
+                  <p className="mt-1 text-[20px] font-semibold text-[var(--fs-ink)]">{active.forecast.direction}</p>
                   <p className="mt-2 text-[12px] leading-relaxed text-[var(--fs-ink-2)]">{active.forecast.basis}</p>
-                  <p className="mt-2 text-[11px] text-[var(--fs-muted)]">Xác suất tham khảo, không phải khuyến nghị đầu tư.</p>
+                  <p className="mt-2 text-[11px] text-[var(--fs-muted)]">Suy từ xu hướng giá gần đây, chưa được kiểm định. Không phải khuyến nghị đầu tư.</p>
                 </div>
               )}
 
