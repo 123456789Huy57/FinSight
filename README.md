@@ -8,6 +8,8 @@ Dự án cá nhân của Nguyễn Quang Huy, làm từ 06/2026 đến 11/2026. F
 
 Ảnh trong README chụp từ bản chạy local với dữ liệu minh hoạ, không phải giá thị trường thật.
 
+Bổ sung ngày 25/12/2026, có AI viết code: phần "Vì sao gắn mã" ở trang Tin tức, thông báo khi máy chủ miễn phí đang khởi động, sửa trạng thái lỗi. Chi tiết ở cuối [nhật ký](docs/backend-log.md).
+
 ## Vấn đề
 
 Khi một nền tảng gắn mã cổ phiếu vào bản tin, người đọc mặc định rằng bản tin nói về công ty đó. Nếu gắn sai, người đọc bị dẫn sang công ty không liên quan, và các con số phản ứng giá đi kèm cũng sai theo.
@@ -19,7 +21,7 @@ Khi một nền tảng gắn mã cổ phiếu vào bản tin, người đọc m�
 | Tổng quan | Chỉ số, độ rộng thị trường, bản đồ nhiệt theo ngành |
 | Cổ phiếu | Danh sách mã, lọc theo sàn, ngành và mức biến động |
 | Chi tiết mã | Biểu đồ nến, thông tin mã, tin liên quan |
-| Tin tức | Tin RSS từ VnExpress và VnEconomy, mã liên quan, biến động T+1 và T+5 |
+| Tin tức | Tin RSS từ VnExpress và VnEconomy, mã liên quan và từ nào trong tin khiến mã đó được gắn, biến động T+1 và T+5 |
 | Kiểm thử chiến lược | Mua và nắm giữ, DCA, giao cắt SMA, hồi quy RSI; có phí, thuế và lô 100 cổ phiếu |
 | Tài khoản | Danh mục và giao dịch mô phỏng |
 

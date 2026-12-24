@@ -133,3 +133,12 @@
 - Thêm workflow GitHub Actions chạy 16:30 giờ Việt Nam ngày làm việc; secrets chỉ nằm trong GitHub Actions. Thêm `render-free.yaml` cho web Render Free dùng PostgreSQL ngoài (Supabase/Neon).
 - Giới hạn được ghi rõ: web có thể sleep, workflow có thể trễ, lịch sử backfill theo lô 50 mã/ngày; dữ liệu hiển thị `asOf`/`stale`, không gọi là realtime.
 - Cache định danh Vnstock được thêm vào workflow để hạn chế đăng ký thiết bị mới mỗi lần GitHub Actions tạo runner.
+
+## 25/12/2026: BE-20, FE-60, FE-61, FE-62 (bổ sung sau, AI viết code)
+- BE-20: `/api/v1/news` có thêm trường `linkEvidence` cho từng mã: khớp theo mã hay theo tên công ty, đúng chữ nào, ở tiêu đề hay tóm tắt. Lý do lấy từ chính hàm `find_link` mà lúc nhập tin dùng để gắn mã. Liên kết cũ không còn từ khớp thì trả `matchType: null`, không dựng lý do. Trường cũ giữ nguyên, không đổi database.
+- Đối chiếu bản cũ và bản mới của hàm gắn mã trên 76 tiêu đề và 20.000 chuỗi ghép ngẫu nhiên: kết quả giống nhau. `eval_linking.py` vẫn ra 1/43 liên kết sai.
+- FE-60: khi API trả 502/503/504, mất kết nối hoặc quá 12 giây, các request GET cùng chờ một vòng hỏi `/ready` (tối đa 75 giây) rồi gọi lại một lần, kèm thông báo máy chủ đang khởi động. Khung Giải thích và khung Độ rộng trước đây tự điền nhận định hoặc số 0 khi lỗi; giờ báo là chưa có dữ liệu.
+- FE-61: nút "Vì sao gắn mã" ở mỗi tin, đánh dấu từ khớp trong tiêu đề.
+- FE-62: giữ danh sách và biểu đồ cũ trong lúc tải bộ lọc mới, ô bản đồ nhiệt trượt tới chỗ mới khi đổi cách tính cỡ, trang đầu chỉ tải bản đồ nhiệt khi cuộn tới. Bỏ `@vercel/analytics` (gây lỗi 404 vì web chạy trên Render) và `recharts` (không dùng).
+- Độ nhảy trang (CLS) ở màn hình 390 px, trung vị 5 lần, chạy local: Tổng quan 0,448 còn 0,026; Tin tức 0,363 còn 0,001; Chi tiết mã 0,143 còn 0,006. Dung lượng JS lần đầu gần như không đổi (188 đến 198 KB gzip).
+- Kiểm tra: 93 test backend, Ruff, mypy; 25 test frontend, lint, build đều qua. Chưa kiểm trên Render.
