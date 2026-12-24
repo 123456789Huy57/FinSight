@@ -1,4 +1,8 @@
-from domain.ticker_linking import core_name, related_symbols
+import unicodedata
+from types import SimpleNamespace
+
+from api.v1.news import _link_evidence
+from domain.ticker_linking import LinkMatch, core_name, find_link, related_symbols
 
 UNIVERSE = [
     ("CEO", "Công ty Cổ phần Tập đoàn C.E.O"),
@@ -51,3 +55,39 @@ def test_generic_organization_names_do_not_link_news() -> None:
         "Petrovietnam trong top 500 doanh nghiệp lớn nhất.",
         [("SSB", "Công ty Cổ phần Petrovietnam")],
     ) == []
+
+
+def test_find_link_returns_the_words_the_reader_sees() -> None:
+    names = dict(UNIVERSE)
+    assert find_link("Cổ phiếu VCB tăng 2%", "VCB", names["VCB"]) == LinkMatch("ticker", "VCB")
+    assert find_link("Lãi của Hòa  Phát, quý 3", "HPG", names["HPG"]) == LinkMatch("company_name", "Hòa  Phát")
+    assert find_link("Lãi suất giảm", "HPG", names["HPG"]) is None
+
+
+def test_find_link_handles_decomposed_unicode() -> None:
+    text = unicodedata.normalize("NFD", "Hòa Phát báo lãi")
+    match = find_link(text, "HPG", dict(UNIVERSE)["HPG"])
+    assert match is not None
+    assert unicodedata.normalize("NFC", match.matched_text) == "Hòa Phát"
+
+
+def test_find_link_agrees_with_related_symbols() -> None:
+    for text in ("Hòa Phát và VCB", "CEO Nvidia nói về tương lai", "Traphaco chia cổ tức", ""):
+        expected = [code for code, name in UNIVERSE if find_link(text, code, name)]
+        assert related_symbols(text, UNIVERSE) == expected
+
+
+def test_link_evidence_prefers_headline_then_summary() -> None:
+    article = SimpleNamespace(title="Hòa Phát báo lãi", summary="Hòa Phát và VCB cùng tăng")
+    rows = _link_evidence(article, ["HPG", "TRA", "VCB"], dict(UNIVERSE))
+    assert [(row["symbol"], row["matchType"], row["matchedText"], row["field"]) for row in rows] == [
+        ("HPG", "company_name", "Hòa Phát", "headline"),
+        ("TRA", None, None, None),
+        ("VCB", "ticker", "VCB", "summary"),
+    ]
+    assert rows[0]["companyName"] == "Công ty Cổ phần Tập đoàn Hòa Phát"
+
+
+def test_link_evidence_accepts_missing_summary_and_name() -> None:
+    article = SimpleNamespace(title="HPG tăng", summary=None)
+    assert _link_evidence(article, ["HPG"], {})[0]["matchType"] == "ticker"

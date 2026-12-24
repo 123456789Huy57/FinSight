@@ -10,6 +10,8 @@ is never used as evidence.
 """
 
 import re
+from dataclasses import dataclass
+from typing import Literal
 
 from domain.text import normalize_vi
 
@@ -54,19 +56,59 @@ def _usable_core(core: str) -> bool:
     return len(core) >= MIN_CORE_LEN and core not in COMMON_PHRASES
 
 
+@dataclass(frozen=True)
+class LinkMatch:
+    """The words in a text that made the matcher link a ticker."""
+
+    match_type: Literal["ticker", "company_name"]
+    matched_text: str
+
+
+def _tokens(text: str) -> list[tuple[str, int, int]]:
+    """Normalized a-z0-9 words with their [start, end) positions in the original text."""
+    tokens: list[tuple[str, int, int]] = []
+    word, start = "", 0
+    for index, char in enumerate(text):
+        plain = normalize_vi(char)
+        if not plain and char.strip():
+            continue  # combining mark: belongs to the previous letter
+        for part in plain or " ":
+            if part.isascii() and part.isalnum():
+                if not word:
+                    start = index
+                word += part
+            elif word:
+                tokens.append((word, start, index))
+                word = ""
+    if word:
+        tokens.append((word, start, len(text)))
+    return tokens
+
+
+def _find_link(text: str, tokens: list[tuple[str, int, int]], code: str, name: str | None) -> LinkMatch | None:
+    upper = code.upper()
+    if upper in GENERIC_TICKER_TOKENS:
+        return None
+    if re.search(rf"(?<![A-Za-z0-9]){re.escape(upper)}(?![A-Za-z0-9])", text):
+        return LinkMatch("ticker", upper)
+    core = core_name(name)
+    if not _usable_core(core):
+        return None
+    words = core.split()
+    for i in range(len(tokens) - len(words) + 1):
+        window = tokens[i:i + len(words)]
+        if [token[0] for token in window] == words:
+            return LinkMatch("company_name", text[window[0][1]:window[-1][2]])
+    return None
+
+
+def find_link(text: str, code: str, name: str | None) -> LinkMatch | None:
+    """Return why ``text`` links to ``code``, or None when it does not."""
+    return _find_link(text, _tokens(text), code, name)
+
+
 def related_symbols(text: str, symbols: list[tuple[str, str | None]]) -> list[str]:
-    found: list[str] = []
-    normalized_text = " ".join(re.sub(r"[^a-z0-9 ]", " ", normalize_vi(text)).split())
-    for code, name in symbols:
-        upper = code.upper()
-        if upper in GENERIC_TICKER_TOKENS:
-            continue
-        if re.search(rf"(?<![A-Za-z0-9]){re.escape(upper)}(?![A-Za-z0-9])", text):
-            found.append(code)
-            continue
-        core = core_name(name)
-        if _usable_core(core) and re.search(
-            rf"(?<![a-z0-9]){re.escape(core)}(?![a-z0-9])", normalized_text
-        ):
-            found.append(code)
-    return list(dict.fromkeys(found))
+    tokens = _tokens(text)
+    return list(dict.fromkeys(
+        code for code, name in symbols if _find_link(text, tokens, code, name)
+    ))

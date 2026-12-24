@@ -5,6 +5,7 @@ from core.config import settings
 from db.models import NewsArticle, NewsEventStudy, NewsSymbol, Symbol
 from db.session import AsyncSessionLocal
 from domain.text import normalize_vi
+from domain.ticker_linking import find_link
 
 router = APIRouter(prefix="/api/v1/news", tags=["v1 news"])
 
@@ -89,6 +90,30 @@ def _impact_profile(article, symbols: list[str]) -> dict:
         "caveat": "Chưa có đủ chi tiết để kết luận mã này hưởng lợi hay chịu áp lực.",
         "timeframe": "Theo dõi phản ứng giá T+1 đến T+5 và thông tin xác nhận tiếp theo.",
     }
+
+
+def _link_evidence(article, symbols: list[str], names: dict[str, str | None]) -> list[dict]:
+    """Say which words link each ticker, using the same matcher as ingestion.
+
+    A stored link can outlive a matcher or company-name change. Such a link is
+    reported with matchType null instead of an invented reason.
+    """
+    evidence = []
+    for symbol in symbols:
+        found, field = None, None
+        for candidate, text in (("headline", article.title), ("summary", article.summary)):
+            found = find_link(text or "", symbol, names.get(symbol))
+            if found:
+                field = candidate
+                break
+        evidence.append({
+            "symbol": symbol,
+            "matchType": found.match_type if found else None,
+            "matchedText": found.matched_text if found else None,
+            "field": field,
+            "companyName": names.get(symbol),
+        })
+    return evidence
 
 
 @router.get("")
@@ -255,6 +280,10 @@ async def list_news(
             "sentimentScore": float(article.sentiment_score),
             "sentimentMethod": "keyword-baseline",
             "relatedSymbols": sorted(related.get(article.id, [])),
+            "linkEvidence": _link_evidence(
+                article, sorted(related.get(article.id, [])),
+                {symbol: context["name"] for symbol, context in symbol_context.items()},
+            ),
             "reactions": reactions_for(article.id),
             "url": article.url,
             **(lambda reactions: dict(zip(
