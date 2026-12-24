@@ -6,7 +6,7 @@ import Link from 'next/link'
 
 import { CandlestickChart } from '@/components/stock/CandlestickChart'
 import { NewsCard } from '@/components/news/NewsCard'
-import { ExplainPanel } from '@/components/ai/ExplainPanel'
+import { ExplainPanel } from '@/components/ai/LazyExplainPanel'
 import { ExplainButton } from '@/components/shared/ExplainButton'
 import { ChatWidget } from '@/components/ai/ChatWidget'
 import { Skeleton } from '@/components/shared/Skeleton'
@@ -292,7 +292,7 @@ export default function StockPage({ params }: Props) {
         {quoteError && (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--fs-line)] bg-white px-4 py-3 text-[13px] text-[var(--fs-down)]">
             <span>{quoteError}</span>
-            <button type="button" onClick={() => { void fetchQuote(); void fetchProfile() }} className="font-medium text-[var(--fs-signal)] underline underline-offset-2">Thử lại</button>
+            <button type="button" onClick={() => { void fetchQuote(); void fetchProfile(); void fetchChart(); void fetchIndicators(); void fetchNews() }} className="font-medium text-[var(--fs-signal)] underline underline-offset-2">Thử lại</button>
           </div>
         )}
 
@@ -300,13 +300,20 @@ export default function StockPage({ params }: Props) {
         <header className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-[var(--fs-line)] bg-white p-5">
           <div className="min-w-0 space-y-1">
             <h1 className="text-[32px] font-medium leading-none tracking-[-0.025em]">{SYM}</h1>
-            {(profile?.company_name ?? quote?.name) && <p className="text-[15px] text-[var(--fs-ink-2)]">{profile?.company_name ?? quote?.name}</p>}
-            {identityLine && <p className="text-[13px] text-[var(--fs-muted)]">{identityLine}</p>}
+            {loading && !quote ? (
+              <div className="space-y-2.5 pt-2" aria-hidden="true"><Skeleton className="h-4 w-44" /><Skeleton className="h-3 w-56" /></div>
+            ) : (
+              <>
+                {(profile?.company_name ?? quote?.name) && <p className="text-[15px] text-[var(--fs-ink-2)]">{profile?.company_name ?? quote?.name}</p>}
+                {identityLine && <p className="text-[13px] text-[var(--fs-muted)]">{identityLine}</p>}
+              </>
+            )}
 
             {loading ? (
-              <div className="space-y-1.5 pt-3">
-                <Skeleton className="h-8 w-36" />
-                <Skeleton className="h-4 w-24" />
+              <div className="space-y-2.5 pt-3">
+                <Skeleton className="h-7 w-40" />
+                <Skeleton className="h-3 w-48" />
+                <Skeleton className="h-3 w-52" />
               </div>
             ) : quote?.current_price != null ? (
               <div className="pt-3">
@@ -383,12 +390,12 @@ export default function StockPage({ params }: Props) {
               />
             }
           >
-            {loadingChart ? (
-              <div className="p-4"><Skeleton className="h-[340px] w-full rounded-lg" /></div>
+            {loadingChart && candles.length === 0 ? (
+              <div className="p-3"><Skeleton className="h-[340px] w-full rounded-lg" /></div>
             ) : (
               <>
                 {chartError && <p role="alert" className="px-5 pt-3 text-[13px] text-[var(--fs-down)]">{chartError}</p>}
-                <div className="p-3">
+                <div className="fs-swap p-3" aria-busy={loadingChart}>
                   <CandlestickChart candles={candles} newsMarkers={newsMarkers} height={340} />
                 </div>
               </>
@@ -482,7 +489,9 @@ export default function StockPage({ params }: Props) {
         {/* Chỉ báo kỹ thuật */}
         <Panel title="Chỉ báo kỹ thuật" aside={indicators ? <DataNote dataMode={indicators.dataMode} asOf={indicators.asOf} source={indicators.source} /> : undefined}>
           {loadingIndicators ? (
-            <p className="px-5 py-4 text-[14px] text-[var(--fs-muted)]">Đang tải chỉ báo.</p>
+            <div className="space-y-5 px-5 py-5" role="status" aria-label="Đang tải chỉ báo">
+              {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-4 w-full" />)}
+            </div>
           ) : indicatorsError ? (
             <p role="alert" className="px-5 py-4 text-[14px] text-[var(--fs-down)]">{indicatorsError}</p>
           ) : techRows.length > 0 ? (

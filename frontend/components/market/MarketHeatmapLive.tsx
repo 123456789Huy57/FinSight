@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getScreenerData, type ScreenerResponse } from '@/lib/api'
 import { dataModeLabel, formatDataAsOf } from '@/lib/format'
 import { EmptyState } from '@/components/fs'
+import { HeatmapSkeleton } from './HeatmapSkeleton'
 import { MarketHeatmap, type HeatmapItem } from './MarketHeatmap'
 
 // Backend giới hạn limit tối đa 200 cho /api/v1/stocks.
@@ -53,7 +54,7 @@ export function MarketHeatmapLive({ height = 520 }: { height?: number }) {
     )
   }
   if (!res) {
-    return <div className="rounded-xl bg-[var(--fs-surface)]" style={{ height }} aria-busy="true" />
+    return <HeatmapSkeleton height={height} />
   }
   const items = toItems(res)
   if (items.length === 0) {

@@ -36,6 +36,11 @@ function useWidth<T extends HTMLElement>() {
   return [ref, w] as const;
 }
 
+function reactionTextColor(r: number | null) {
+  if (r == null || Math.abs(r) < 0.2) return 'var(--fs-flat-text)';
+  return r > 0 ? 'var(--fs-up-text)' : 'var(--fs-down)';
+}
+
 function reactionColor(r: number | null) {
   if (r == null || Math.abs(r) < 0.2) return 'var(--fs-flat)';
   return r > 0 ? 'var(--fs-up)' : 'var(--fs-down)';
@@ -126,7 +131,7 @@ export function PriceNewsChart({ series, pins, label, note, height }: Props) {
             className="block overflow-visible"
             onMouseMove={onMove}
             onMouseLeave={() => setHoverIdx(null)}
-            role="img"
+            role="group"
             aria-label={`Biểu đồ ${label} ${series.length} phiên với ${news.length} bản tin được ghim`}
           >
             {/* Lưới ngang + nhãn trục giá */}
@@ -281,7 +286,7 @@ function NewsItem({
         {n.category}
       </div>
       <div className="mt-1 text-[15px] font-medium leading-[1.35] text-[var(--fs-ink)]">{n.headline}</div>
-      <div className="mt-1.5 text-[13px] tabular-nums" style={{ color: reactionColor(n.reaction) }}>
+      <div className="mt-1.5 text-[13px] tabular-nums" style={{ color: reactionTextColor(n.reaction) }}>
         {n.reaction == null ? (
           <span className="text-[var(--fs-muted)]">{n.reason || NO_REACTION}</span>
         ) : (

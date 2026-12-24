@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ArrowUp, ArrowDown, ArrowUpDown, RefreshCw, Search } from 'lucide-react'
 
 import { BreadthPanel, SectorPanel } from '@/components/dashboard/BreadthSectorPanel'
-import { ExplainPanel } from '@/components/ai/ExplainPanel'
+import { ExplainPanel } from '@/components/ai/LazyExplainPanel'
 import { ChatWidget } from '@/components/ai/ChatWidget'
 import { Skeleton } from '@/components/shared/Skeleton'
 import { Panel, PageHeader, Change, Segmented, EmptyState } from '@/components/fs'
@@ -95,12 +95,12 @@ function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; s
     : <ArrowDown className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
 }
 
-function ScreenerSkeleton() {
+function ScreenerSkeleton({ columns }: { columns: ColDef[] }) {
   return (
     <>
       {Array.from({ length: 12 }).map((_, i) => (
-        <tr key={i} className="border-b border-[var(--fs-line)]">
-          {COLUMNS.map((col) => (
+        <tr key={i} className="h-[62px] border-b border-[var(--fs-line)]">
+          {columns.map((col) => (
             <td key={col.key} className={`px-3 py-3 ${col.show}`}>
               <Skeleton className={`h-3 ${col.align === 'right' ? 'ml-auto' : ''} ${col.key === 'symbol' ? 'w-10' : 'w-full'}`} />
             </td>
@@ -282,6 +282,13 @@ export default function MarketPage() {
 
   const filtersActive = exchange !== 'Tất cả' || sector !== 'Tất cả' || changeFilter !== 'all' || symbolQuery.trim() !== ''
   const visibleStocks = displayed.slice(0, visibleCount)
+
+  // Đổi bộ lọc hoặc cột sắp xếp: bảng hiện lại một nhịp để thấy danh sách đã khác. Gõ tìm kiếm thì không.
+  const bodyRef = useRef<HTMLTableSectionElement>(null)
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    bodyRef.current?.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.22,1,.36,1)' })
+  }, [exchange, sector, changeFilter, sortKey, sortDir])
   const quotedCount = useMemo(() => stocks.filter((stock) => stock.current_price != null).length, [stocks])
   const pricedDisplayed = useMemo(() => displayed.filter((stock) => stock.current_price != null).length, [displayed])
   const showTradingValue = stocks.some((stock) => stock.trading_value != null)
@@ -290,6 +297,7 @@ export default function MarketPage() {
   const showPe = stocks.some((stock) => stock.pe != null)
   const showPb = stocks.some((stock) => stock.pb != null)
   const visibleColumns = COLUMNS.filter((column) => {
+    if (stocks.length === 0) return ['symbol', 'sector', 'exchange', 'current_price', 'percent_change'].includes(column.key)
     if (column.key === 'reference_price') return showReferencePrice
     if (column.key === 'trading_value') return showTradingValue
     if (column.key === 'market_cap') return showMarketCap
@@ -309,6 +317,7 @@ export default function MarketPage() {
         <main className="mx-auto max-w-[1240px] px-4 pb-20 pt-8 sm:px-6">
           <PageHeader
             title="Cổ phiếu"
+            loading={loading && !dataSource}
             dataMode={syntheticData ? 'synthetic-demo' : lastUpdated ? 'market-provider' : null}
             asOf={lastUpdated}
             source={dataSource}
@@ -381,13 +390,18 @@ export default function MarketPage() {
                 </div>
 
                 {/* Dải thống kê */}
+                {loading && (
+                  <div className="space-y-2.5 border-b border-[var(--fs-line)] px-5 py-3.5" aria-hidden="true">
+                    <Skeleton className="h-3 w-48" /><Skeleton className="h-3 w-44" /><Skeleton className="h-3 w-64" />
+                  </div>
+                )}
                 {!loading && (
                   <p className="border-b border-[var(--fs-line)] px-5 py-2.5 text-[13px] text-[var(--fs-muted)]">
                     <span className="block">{quoteSource === 'vci-eod' ? 'Giá cuối ngày' : 'Bảng giá'}: {quotedCount.toLocaleString('vi-VN')} / {stocks.length.toLocaleString('vi-VN')} mã có giá{quoteSource === 'vci-eod' ? '' : ' khớp'}.</span>
                     {coverage && <span className="block">Lịch sử giá: {coverage.withHistory.toLocaleString('vi-VN')} / {coverage.listed.toLocaleString('vi-VN')} mã đã tải.</span>}
                     Trong {pricedDisplayed.toLocaleString('vi-VN')} mã có giá đang lọc:{' '}
-                    <span className="tabular-nums" style={{ color: 'var(--fs-up)' }}>{counts.up} tăng</span>,{' '}
-                    <span className="tabular-nums" style={{ color: 'var(--fs-flat)' }}>{counts.flat} đứng</span>,{' '}
+                    <span className="tabular-nums" style={{ color: 'var(--fs-up-text)' }}>{counts.up} tăng</span>,{' '}
+                    <span className="tabular-nums" style={{ color: 'var(--fs-flat-text)' }}>{counts.flat} đứng</span>,{' '}
                     <span className="tabular-nums" style={{ color: 'var(--fs-down)' }}>{counts.down} giảm</span>.
                   </p>
                 )}
@@ -422,9 +436,9 @@ export default function MarketPage() {
                         ))}
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody ref={bodyRef}>
                       {loading ? (
-                        <ScreenerSkeleton />
+                        <ScreenerSkeleton columns={visibleColumns} />
                       ) : (
                         visibleStocks.map((stock) => (
                           <tr key={stock.symbol} className="border-b border-[var(--fs-line)] last:border-0 hover:bg-[var(--fs-surface)]">
@@ -435,7 +449,7 @@ export default function MarketPage() {
                             <td className="hidden max-w-[160px] truncate px-3 py-2.5 text-[13px] text-[var(--fs-ink-2)] md:table-cell">{stock.sector || '–'}</td>
                             <td className="hidden px-3 py-2.5 text-[13px] text-[var(--fs-ink-2)] sm:table-cell">{stock.exchange}</td>
                             <td className="px-3 py-2.5 text-right tabular-nums">{fmtPrice(stock.current_price, 0)}</td>
-                            {showReferencePrice && <td className="hidden px-3 py-2.5 text-right tabular-nums text-[var(--fs-flat)] md:table-cell">{fmtPrice(stock.reference_price, 0)}</td>}
+                            {showReferencePrice && <td className="hidden px-3 py-2.5 text-right tabular-nums text-[var(--fs-flat-text)] md:table-cell">{fmtPrice(stock.reference_price, 0)}</td>}
                             <td className="px-3 py-2.5 text-right"><Change value={stock.percent_change} /></td>
                             {showTradingValue && <td className="hidden px-3 py-2.5 text-right tabular-nums md:table-cell">{fmtCompact(stock.trading_value)}</td>}
                             {showMarketCap && <td className="hidden px-3 py-2.5 text-right tabular-nums lg:table-cell">{fmtCompact(stock.market_cap)}</td>}

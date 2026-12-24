@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { Logo } from '@/components/fs';
 import { HeroChart } from '@/components/landing/HeroChart';
-import { MarketHeatmapLive } from '@/components/market/MarketHeatmapLive';
+import { HeatmapWhenNear } from '@/components/landing/HeatmapWhenNear';
 
 export const metadata: Metadata = {
   title: 'FinSight: tin tức đi trước, giá theo sau',
@@ -56,7 +56,7 @@ export default function Landing() {
             <h2 className="fs-display text-[32px] sm:text-[44px]">Cả thị trường trong một khung hình</h2>
             <p className="text-[15px] text-[var(--fs-muted)]">Cỡ ô theo vốn hoá, màu theo % thay đổi.</p>
           </div>
-          <MarketHeatmapLive height={520} />
+          <HeatmapWhenNear height={520} />
         </section>
 
         {/* 3. Điểm khác biệt */}
@@ -150,7 +150,7 @@ function ImpactCard() {
       <h3 className="mt-3 text-[22px] font-medium leading-[1.3] tracking-[-0.015em] sm:text-[26px]">
         NHNN giảm lãi suất điều hành 0,5 điểm %
       </h3>
-      <p className="mt-3 text-[14px] text-[var(--fs-up)]">Sắc thái tích cực, điểm +0,64</p>
+      <p className="mt-3 text-[14px] text-[var(--fs-up-text)]">Sắc thái tích cực, điểm +0,64</p>
 
       <table className="mt-6 w-full border-t border-[var(--fs-line)] text-left">
         <caption className="sr-only">Tác động ước lượng theo ngành</caption>
@@ -177,7 +177,7 @@ function ImpactCard() {
                   </div>
                 </td>
                 <td className="py-3.5 text-right">
-                  <span className="inline-flex items-center gap-1 text-[14px] font-medium" style={{ color }}>
+                  <span className="inline-flex items-center gap-1 text-[14px] font-medium" style={{ color: up ? 'var(--fs-up-text)' : color }}>
                     {up ? <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} /> : <ArrowDownRight className="h-4 w-4" strokeWidth={1.75} />}
                     {up ? 'Tăng' : 'Giảm'}
                   </span>

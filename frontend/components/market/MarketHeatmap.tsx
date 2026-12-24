@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { squarify } from '@/lib/treemap';
 import { fmtCompact, fmtPrice } from '@/lib/format';
@@ -93,6 +93,7 @@ export function MarketHeatmap({
   note,
 }: Props) {
   const router = useRouter();
+  const tileRects = useRef<{ mode: Mode; rects: Map<string, DOMRect> } | null>(null);
   const hasCap = useMemo(() => data.some((s) => weightOf(s, 'cap') > 0), [data]);
   const modes = hasCap ? MODES : MODES.filter((m) => m.id === 'volume');
   const [picked, setPicked] = useState<Mode>('cap');
@@ -114,13 +115,32 @@ export function MarketHeatmap({
     });
   }, [data, mode, size.w, size.h]);
 
+  // Đổi giữa vốn hoá và khối lượng: mỗi ô đi từ chỗ cũ tới chỗ mới để người xem theo được mã.
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box || !layout.length) return;
+    const tiles = [...box.querySelectorAll<HTMLElement>('[data-symbol]')];
+    const rects = new Map(tiles.map((el) => [el.dataset.symbol!, new DOMRect(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight)]));
+    const before = tileRects.current;
+    tileRects.current = { mode, rects };
+    if (!before || before.mode === mode || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (const el of tiles) {
+      const from = before.rects.get(el.dataset.symbol!);
+      const to = rects.get(el.dataset.symbol!)!;
+      const start = from && to.width && to.height
+        ? { transformOrigin: '0 0', transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width}, ${from.height / to.height})` }
+        : { opacity: 0 };
+      el.animate([start, from ? { transformOrigin: '0 0', transform: 'none' } : { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+    }
+  }, [layout, mode, ref]);
+
   return (
-    <div className={`fs-heatmap rounded-[18px] bg-[#16181d] text-white ring-1 ring-white/[0.06] ${className}`}>
+    <div className={`fs-heatmap fs-enter rounded-[18px] bg-[#16181d] text-white ring-1 ring-white/[0.06] ${className}`}>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-5">
         <div className="flex items-baseline gap-2">
           <h3 className="text-[15px] font-medium tracking-[-0.01em] text-white">{title}</h3>
-          <span className="text-[13px] text-white/45">{exchange}</span>
+          <span className="text-[13px] text-white/60">{exchange}</span>
         </div>
         <div role="tablist" aria-label="Kích thước ô theo" className="flex rounded-full bg-white/[0.06] p-1">
           {modes.map((m) => (
@@ -176,6 +196,7 @@ export function MarketHeatmap({
               return (
                 <button
                   key={s.symbol}
+                  data-symbol={s.symbol}
                   type="button"
                   aria-label={`${s.symbol} ${fmtPct(s.change)}`}
                   onClick={() => router.push('/stock/' + s.symbol)}
@@ -218,7 +239,7 @@ export function MarketHeatmap({
 
       {/* Legend */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-4 sm:px-5">
-        <div className="flex flex-wrap items-center gap-3 text-[12px] text-white/55">
+        <div className="flex flex-wrap items-center gap-3 text-[12px] text-white/65">
           <span className="flex items-center gap-1.5">
             <span className="h-3 w-3 rounded-[2px]" style={{ background: HEATMAP_LEGEND.down }} /> Giảm
           </span>
@@ -230,7 +251,7 @@ export function MarketHeatmap({
           </span>
           <span>Độ đậm theo biên độ thường: HOSE ±7%, HNX ±10%, UPCOM ±15%. Ngày đặc biệt có thể khác.</span>
         </div>
-        {note && <div className="ml-auto text-[12px] text-white/50">{note}</div>}
+        {note && <div className="ml-auto text-[12px] text-white/65">{note}</div>}
       </div>
     </div>
   );
