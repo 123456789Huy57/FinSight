@@ -102,15 +102,14 @@ export default function BacktestPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 lg:px-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">FinSight / Backtest</p>
-        <h1 className="mt-2 text-3xl font-bold text-foreground">Kiểm thử chiến lược</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Mô phỏng trên daily bars lịch sử. Tín hiệu ở giá đóng cửa, khớp lệnh tại giá mở cửa phiên tiếp theo; có tính phí, thuế bán và lô 100 cổ phiếu.</p>
+        <h1 className="text-3xl font-medium tracking-[-0.03em] text-foreground">Kiểm thử chiến lược</h1>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Mô phỏng trên giá lịch sử theo ngày. Tín hiệu tính ở giá đóng cửa, khớp lệnh tại giá mở cửa phiên tiếp theo; có tính phí, thuế bán và lô 100 cổ phiếu.</p>
       </header>
 
-      {error && <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div>}
+      {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive-muted px-4 py-3 text-sm text-destructive">{error}</div>}
 
       {!token ? (
-        <section className="panel-shell flex flex-col items-center gap-3 rounded-2xl p-8 text-center">
+        <section className="panel-shell flex flex-col items-center gap-3 rounded-xl p-8 text-center">
           <LockKeyhole className="h-6 w-6 text-primary" />
           <h2 className="font-semibold">Đăng nhập để chạy và lưu backtest</h2>
           <p className="text-sm text-muted-foreground">Kết quả được lưu riêng theo tài khoản của bạn.</p>
@@ -118,7 +117,7 @@ export default function BacktestPage() {
         </section>
       ) : (
         <>
-          <section className="panel-shell rounded-2xl p-5">
+          <section className="panel-shell rounded-xl p-5">
             <form onSubmit={runBacktest} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
               <label className="text-xs text-muted-foreground">Mã cổ phiếu<input required maxLength={12} value={symbol} onChange={(event) => setSymbol(event.target.value.toUpperCase())} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm font-mono text-foreground" /></label>
               <label className="text-xs text-muted-foreground">Chiến lược<select value={strategy} onChange={(event) => setStrategy(event.target.value as Strategy)} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground">{STRATEGIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
@@ -130,30 +129,30 @@ export default function BacktestPage() {
           </section>
 
           {selected && (
-            <section className="panel-shell rounded-2xl p-5">
+            <section className="panel-shell rounded-xl p-5">
               <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                 <div><p className="font-mono text-sm font-bold text-primary">{selected.symbol} · {STRATEGIES.find((item) => item.id === selected.strategy)?.label ?? selected.strategy}</p><p className="mt-1 text-xs text-muted-foreground">{selected.start} — {selected.end} · nguồn {selected.source === 'csv-demo' ? 'dữ liệu minh họa' : selected.source}</p></div>
-                <span className={`rounded-full border px-2.5 py-1 text-xs ${selected.source === 'csv-demo' ? 'border-amber-400/30 bg-amber-400/10 text-amber-200' : 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200'}`}>{selected.source === 'csv-demo' ? 'Synthetic demo' : 'Provider data'}</span>
+                <span className={`rounded-full border px-2.5 py-1 text-xs ${selected.source === 'csv-demo' ? 'border-warning/30 bg-warning/10 text-warning' : 'border-success/30 bg-success-muted text-success'}`}>{selected.source === 'csv-demo' ? 'Dữ liệu minh hoạ' : 'Dữ liệu thật'}</span>
               </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {[
                   ['Giá trị cuối kỳ', fmtMoney(selected.finalEquity)],
                   ['Lợi nhuận chiến lược', fmtPercent(selected.totalReturn)],
-                  ['Buy & hold benchmark', fmtPercent(selected.benchmark.totalReturn)],
-                  ['Vượt benchmark', fmtPercent(selected.benchmark.excessReturn)],
-                  ['CAGR', fmtPercent(selected.cagr)],
+                  ['Mua và nắm giữ', fmtPercent(selected.benchmark.totalReturn)],
+                  ['Chênh so với nắm giữ', fmtPercent(selected.benchmark.excessReturn)],
+                  ['Lãi kép mỗi năm (CAGR)', fmtPercent(selected.cagr)],
                   ['Sụt giảm tối đa', fmtPercent(selected.maxDrawdown)],
-                  ['Sharpe ratio', selected.sharpeRatio.toFixed(2)],
+                  ['Tỷ số Sharpe', selected.sharpeRatio.toFixed(2)],
                   ['Số giao dịch', String(selected.tradeCount)],
-                ].map(([label, value]) => <div key={label} className="rounded-xl border border-border/70 bg-background/60 p-3"><p className="text-[11px] text-muted-foreground">{label}</p><p className="mt-1 text-lg font-semibold tabular-nums text-foreground">{value}</p></div>)}
+                ].map(([label, value]) => <div key={label} className="rounded-xl border border-border/70 bg-background/60 p-3"><p className="text-[13px] text-muted-foreground">{label}</p><p className="mt-1 text-lg font-semibold tabular-nums text-foreground">{value}</p></div>)}
               </div>
               <p className="mt-4 text-xs text-muted-foreground">Kết quả lịch sử không đảm bảo hiệu quả trong tương lai; dữ liệu demo không phải giá giao dịch thật.</p>
             </section>
           )}
 
-          <section className="panel-shell rounded-2xl p-5">
+          <section className="panel-shell rounded-xl p-5">
             <div className="mb-4 flex items-center justify-between"><h2 className="flex items-center gap-2 font-semibold"><BarChart3 className="h-4 w-4 text-primary" /> Lịch sử của bạn</h2><button type="button" onClick={() => void refreshRuns()} disabled={loading} aria-label="Làm mới lịch sử" className="rounded-lg p-2 text-muted-foreground hover:bg-card hover:text-foreground"><RefreshCw className={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} /></button></div>
-            {runs.length ? <div className="divide-y divide-border/60">{runs.map((run) => <button key={run.id} type="button" onClick={() => void openRun(run.id)} className="flex w-full flex-wrap items-center justify-between gap-3 py-3 text-left hover:bg-card/40"><span><span className="font-mono font-semibold text-foreground">{run.symbol}</span><span className="ml-2 text-sm text-muted-foreground">{STRATEGIES.find((item) => item.id === run.strategy)?.label ?? run.strategy}</span><span className="ml-2 text-xs text-muted-foreground">{run.start} — {run.end}</span></span><span className={`text-sm font-semibold tabular-nums ${run.totalReturn >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>{fmtPercent(run.totalReturn)}</span></button>)}</div> : <p className="py-6 text-center text-sm text-muted-foreground">Chưa có kết quả. Chạy mô phỏng đầu tiên để lưu vào tài khoản.</p>}
+            {runs.length ? <div className="divide-y divide-border/60">{runs.map((run) => <button key={run.id} type="button" onClick={() => void openRun(run.id)} className="flex w-full flex-wrap items-center justify-between gap-3 py-3 text-left hover:bg-card/40"><span><span className="font-mono font-semibold text-foreground">{run.symbol}</span><span className="ml-2 text-sm text-muted-foreground">{STRATEGIES.find((item) => item.id === run.strategy)?.label ?? run.strategy}</span><span className="ml-2 text-xs text-muted-foreground">{run.start} — {run.end}</span></span><span className={`text-sm font-semibold tabular-nums ${run.totalReturn >= 0 ? 'text-success' : 'text-destructive'}`}>{fmtPercent(run.totalReturn)}</span></button>)}</div> : <p className="py-6 text-center text-sm text-muted-foreground">Chưa có kết quả. Chạy mô phỏng đầu tiên để lưu vào tài khoản.</p>}
           </section>
         </>
       )}
