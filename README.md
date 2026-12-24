@@ -1,123 +1,109 @@
-# FinSight — Vietnam Stock Market Intelligence Platform
+# FinSight
 
-FinSight là ứng dụng phân tích thị trường chứng khoán Việt Nam. Dữ liệu thị trường được lấy theo nguồn cấu hình, lưu vào PostgreSQL và phục vụ qua API v1. Dự án không cam kết dữ liệu realtime.
+Web đọc tin chứng khoán Việt Nam cạnh phản ứng giá. Mỗi bản tin được gắn với mã cổ phiếu liên quan, rồi đo biến động giá sau 1 phiên và 5 phiên so với VN-Index.
 
-> **Tuyên bố miễn trừ trách nhiệm**: FinSight chỉ cung cấp thông tin phân tích và giải thích dữ liệu. Ứng dụng **không** đưa ra bất kỳ khuyến nghị mua hoặc bán chứng khoán nào.
+Dự án cá nhân của Nguyễn Quang Huy, làm từ 06/2026 đến 11/2026. FinSight không đưa khuyến nghị mua bán.
 
----
+![Trang tổng quan, chạy bằng dữ liệu minh hoạ](docs/images/tong-quan.jpg)
 
-## Tính năng
+Ảnh trong README chụp từ bản chạy local với dữ liệu minh hoạ, không phải giá thị trường thật.
+
+## Vấn đề
+
+Khi một nền tảng gắn mã cổ phiếu vào bản tin, người đọc mặc định rằng bản tin nói về công ty đó. Nếu gắn sai, người đọc bị dẫn sang công ty không liên quan, và các con số phản ứng giá đi kèm cũng sai theo.
+
+## Trong web có gì
 
 | Trang | Nội dung |
 |---|---|
-| **Dashboard** | Chỉ số, biến động, độ rộng và tin tức nếu provider đã đồng bộ dữ liệu |
-| **Market Screener** | Danh sách mã từ symbol directory trong database, lọc theo sàn/ngành/biến động |
-| **Stock Detail** | Biểu đồ nến + volume (TradingView lightweight-charts), 52W range, AI phân tích riêng từng mã |
-| **News Intelligence** | Tin RSS, liên kết mã và sentiment baseline theo từ khóa tiếng Việt; không gọi heuristic là AI |
-| **AI Explain Panel** | Click bất kỳ đối tượng nào (cổ phiếu, chỉ số, tin tức, ngành) để AI giải thích chi tiết TA + FA |
-| **AI Chat** | Chatbot floating context-aware, biết đang xem trang nào |
-| **Tài khoản API** | Email/password, JWT access token và refresh cookie; watchlist/portfolio cá nhân qua `/api/v1` |
-| **Backtest API** | Buy-and-hold, DCA, SMA crossover, RSI mean reversion; lệnh khớp phiên kế tiếp, phí/thuế và lô 100 |
+| Tổng quan | Chỉ số, độ rộng thị trường, bản đồ nhiệt theo ngành |
+| Cổ phiếu | Danh sách mã, lọc theo sàn, ngành và mức biến động |
+| Chi tiết mã | Biểu đồ nến, thông tin mã, tin liên quan |
+| Tin tức | Tin RSS từ VnExpress và VnEconomy, mã liên quan, biến động T+1 và T+5 |
+| Kiểm thử chiến lược | Mua và nắm giữ, DCA, giao cắt SMA, hồi quy RSI; có phí, thuế và lô 100 cổ phiếu |
+| Tài khoản | Danh mục và giao dịch mô phỏng |
 
----
+## AI trong sản phẩm
 
-## Tech Stack
+- Gemini hoặc OpenRouter giải thích một mã, một chỉ số hoặc một bản tin khi người dùng bấm vào. Không có key thì giao diện ẩn phần này.
+- Việc gắn mã và chấm sắc thái tin dùng quy tắc và từ điển, không phải mô hình AI, và giao diện không ghi là AI.
 
-**Frontend**
-- Next.js 16 (App Router) + TypeScript
-- Tailwind CSS v4 với `@theme` CSS variables
-- `lightweight-charts` v5 (TradingView) — biểu đồ nến OHLCV
-- Recharts — area chart
+## Cách làm việc với AI khi viết code
 
-**Backend**
-- FastAPI + Python 3.10+
-- Adapter provider; CSV synthetic dùng cho demo local, Vnstock là nguồn giá thật được chủ dự án dự định dùng cho bản Render công khai theo xác nhận của chủ dự án về trao đổi với nhà cung cấp
-- SQLAlchemy async + Alembic + PostgreSQL; Redis tùy chọn cho cache/rate-limit
-- OpenRouter AI (`deepseek/deepseek-chat-v3.1`) — commentary và explain
-- TTL-based in-memory caching (commentary 10 min, history 15 min, news 10 min)
+- [`CLAUDE.md`](CLAUDE.md) và [`AGENTS.md`](AGENTS.md): bối cảnh và quy tắc cho agent, ví dụ không bịa dữ liệu và không ghi "thời gian thực" khi không đúng.
+- [`.claude/agents`](.claude/agents): ba vai mechanic, builder, reviewer.
+- [`docs/REDESIGN_PLAN.md`](docs/REDESIGN_PLAN.md): kế hoạch chia thành task có điều kiện hoàn thành. Mã task có trong commit, ví dụ `FE-13`.
+- [`docs/backend-log.md`](docs/backend-log.md): nhật ký từng việc backend và cách kiểm tra.
 
-**Infrastructure**
-- Docker + Docker Compose (one-command start)
-- Render Blueprint: một URL web cho Next.js + FastAPI; Postgres, Key Value và worker là tài nguyên backing
+## Lỗi gắn nhầm mã
 
----
+Một tin về Nvidia từng bị gắn với CEO, LAI và TRA. Mình viết lại thuật toán và so ba phiên bản trên 76 tiêu đề gán nhãn tay:
 
-## Chạy bằng Docker (Khuyên dùng)
+| Phiên bản | Liên kết sai / liên kết đã gắn | Precision | Recall |
+|---|---:|---:|---:|
+| v0, so khớp đơn giản | 10 / 52 | 0,808 | 0,808 |
+| v1, bản đã chạy trước khi sửa | 4 / 43 | 0,907 | 0,750 |
+| v2, bản hiện tại | 1 / 43 | 0,977 | 0,808 |
+
+Chênh lệch giữa v1 và v2 theo từng tiêu đề chưa đạt mức ý nghĩa thống kê (McNemar p = 0,070), vì bộ dữ liệu còn nhỏ. Tính lại bằng `python docs/paper/eval_linking.py`. Bài viết đầy đủ: [docs/paper/paper.md](docs/paper/paper.md).
+
+## Chạy thử
+
+Cần Docker.
 
 ```bash
-# 1. Clone repo
-git clone https://github.com/your-username/finsight.git
-cd finsight
-
-# 2. Tạo file .env từ template
+git clone https://github.com/123456789Huy57/FinSight.git
+cd FinSight
 cp .env.example .env
-# Mặc định MARKET_PROVIDER=csv để chạy demo synthetic; AI key là tùy chọn
-# RSS VnExpress/VnEconomy được bật theo xác nhận quyền lưu/hiển thị; mỗi tin giữ attribution
-
-# 3. Start frontend, API, worker, PostgreSQL và Redis
 docker compose up --build
 ```
 
-- Frontend: http://localhost:3000
-- API docs (Compose): http://localhost:8000/docs
-- Readiness (Compose): http://localhost:8000/ready
-- API v1 qua frontend: http://localhost:3000/api/v1/market/overview
+- Web: http://localhost:3000
+- API docs: http://localhost:8000/docs
 
-Để chạy dữ liệu Vnstock Community cục bộ, đặt `MARKET_PROVIDER=vnstock`, `INSTALL_VNSTOCK=true`, `VNSTOCK_API_KEY` và `VNSTOCK_SYMBOLS=ALL` trong `.env`. Worker nhập danh mục HOSE/HNX/UPCOM, lấy bảng giá nhiều mã trong một request (mỗi 5 phút trong phiên), rồi tải lịch sử hai năm theo lô riêng. Bảng giá ở http://localhost:8000/api/v1/market/board; tiến độ lịch sử ở http://localhost:8000/api/v1/market/data-status. Bản Render mục tiêu dùng Vnstock cho dữ liệu thật; chỉ worker giữ API key và định danh thiết bị trên persistent disk riêng. Xem [hướng dẫn Vnstock](backend/VNSTOCK_SETUP.md), [kiến trúc dữ liệu thị trường](docs/market-data-architecture.md) và [vận hành production](docs/production-operations.md).
+Mặc định app dùng dữ liệu minh hoạ (`MARKET_PROVIDER=csv`). Muốn dùng giá thật từ Vnstock, xem [backend/VNSTOCK_SETUP.md](backend/VNSTOCK_SETUP.md).
 
----
+### Chạy không cần Docker
 
-## Chạy local 1-click trên Windows
-
-Khuyến nghị dùng Docker Compose để có PostgreSQL/Redis, chạy migration và seed lịch sử synthetic tự động. Các script `.bat` cũ chỉ dành cho môi trường local đã cài dependency riêng.
-
----
-
-## Chạy thủ công
-
-### Backend
+Cần Python 3.12, Node.js 20 và PostgreSQL 16.
 
 ```bash
+# Backend
 cd backend
-python -m venv venv
-# Windows:
-.\venv\Scripts\activate
-# macOS/Linux:
-source venv/bin/activate
-
+python -m venv venv && source venv/bin/activate   # Windows: .\venv\Scripts\activate
 pip install -r requirements.txt
-# When running from backend/, copy the root template here so Settings loads it:
-cp ../.env.example .env
+cp ../.env.example .env                            # sửa DATABASE_URL cho đúng máy
 alembic upgrade head
+python -m scripts.seed
+python -m scripts.backfill --years 5
 uvicorn main:app --reload --port 8000
-```
 
-Để có dữ liệu ban đầu và RSS, chạy worker ở terminal thứ hai:
-
-```bash
-cd backend
+# Worker, ở terminal thứ hai
 python worker.py
-```
 
-> Worker được khởi chạy trực tiếp bằng `python worker.py` (không phải ASGI app). Nếu cần thử provider vnstock cục bộ và có quyền truy cập phù hợp, cài thêm `requirements-vnstock.txt`; xem `backend/VNSTOCK_SETUP.md`.
-
-### Frontend
-
-```bash
+# Frontend, ở terminal thứ ba
 cd frontend
 npm install
 npm run dev
 ```
 
-Truy cập http://localhost:3000.
+## Kiểm tra
 
----
+```bash
+cd backend && python -m pytest tests -q && ruff check .
+cd frontend && npm test && npm run lint && npm run build
+```
+
+## Công nghệ
+
+Next.js 16, TypeScript, Tailwind CSS v4, lightweight-charts. FastAPI, SQLAlchemy async, Alembic, PostgreSQL, Redis (tùy chọn). GitHub Actions chạy test và đồng bộ giá cuối ngày.
 
 ## Biến môi trường
 
 | Biến | Mô tả | Bắt buộc |
 |---|---|---|
-| `OPENROUTER_API_KEY` | API key từ [openrouter.ai](https://openrouter.ai) | Không (app dùng fallback nếu thiếu) |
+| `GEMINI_API_KEY` | Key Gemini cho phần giải thích; được ưu tiên nếu có | Không |
+| `OPENROUTER_API_KEY` | Key [OpenRouter](https://openrouter.ai), dùng khi không có key Gemini | Không. Thiếu cả hai thì giao diện ẩn phần AI |
 | `BACKEND_API_URL` | Backend upstream cho Next.js proxy; unified Docker mặc định dùng localhost nội bộ | Không |
 | `DATABASE_URL` | Chuỗi kết nối PostgreSQL async | Không khi chạy bằng Compose |
 | `REDIS_URL` | Redis URL; readiness kiểm tra nếu được cấu hình | Không |
@@ -129,73 +115,9 @@ Truy cập http://localhost:3000.
 | `VNSTOCK_SYMBOLS` | `ALL` lấy danh mục HOSE/HNX/UPCOM; có thể dùng danh sách mã để giới hạn | Không |
 | `VNSTOCK_REQUEST_DELAY_SECONDS` | Khoảng nghỉ giữa các lần lấy lịch sử cổ phiếu (mặc định 6 giây) | Không |
 
----
+## Triển khai và dữ liệu
 
-## Deploy một URL trên Render
-
-`render.yaml` khai báo web service, worker, PostgreSQL và Key Value. Hướng triển khai hiện tại dùng Vnstock cho dữ liệu giá thật theo xác nhận của chủ dự án rằng họ đã hỏi nhà cung cấp và có thể dùng dữ liệu công khai. Đây là attestation của chủ dự án; README không khẳng định có văn bản cấp quyền hay mở rộng phạm vi điều khoản. Worker là tiến trình duy nhất kết nối Vnstock, dùng một persistent disk trả phí để giữ device identity; web đọc bars/snapshots đã lưu trong PostgreSQL. Không scale worker thành nhiều instance hoặc để web gọi thẳng provider. Nếu provider lỗi, hiển thị stale/lỗi/no-data, tuyệt đối không âm thầm chuyển sang CSV. Xem checklist deploy và kiểm tra tại [production operations](docs/production-operations.md). Có thể cấu hình `OPENROUTER_API_KEY` nếu muốn AI upstream. Render services/database/disk có thể phát sinh phí tùy plan; kiểm tra chi phí trong dashboard trước khi provision.
-
-Trước khi provision môi trường công khai, xem [production operations readiness](docs/production-operations.md) về secret hygiene, backup/restore và monitoring.
-
-### Deploy miễn phí, cập nhật một lần mỗi ngày
-
-Dùng [render.yaml](render.yaml) cho web, PostgreSQL Free của Supabase
-hoặc Neon, và workflow [daily-market-sync.yml](.github/workflows/daily-market-sync.yml)
-để cập nhật dữ liệu vào khoảng 16:30 giờ Việt Nam từ thứ Hai đến thứ Sáu.
-Tạo GitHub Actions secrets `MARKET_DATABASE_URL`, `MARKET_JWT_SECRET` và
-`VNSTOCK_API_KEY`; không đặt key Vnstock trên web Render. Gói miễn phí có thể
-ngủ, workflow có thể chạy trễ, và mỗi lần chỉ tải một lô lịch sử 50 mã.
-Website hiển thị `asOf`/`stale`; đây là dữ liệu cuối ngày, không phải realtime.
-Xem [hướng dẫn triển khai miễn phí](docs/FREE_DAILY_DEPLOYMENT.md) để tạo
-database, secrets và chạy lần đồng bộ đầu tiên.
-
----
-
-## Cấu trúc dự án
-
-```
-finsight/
-├── .env.example
-├── docker-compose.yml
-├── run-finsight.ps1        # Windows local dev launcher
-│
-├── backend/
-│   ├── main.py             # FastAPI routes
-│   ├── requirements.txt
-│   ├── Dockerfile
-│   ├── diagnostics.py      # Kiểm tra kết nối vnstock
-│   ├── VNSTOCK_SETUP.md    # Troubleshoot vnstock
-│   └── services/
-│       ├── stock_service.py  # Market data, caching, screener
-│       ├── news_service.py   # RSS feed + caching
-│       └── ai_service.py     # OpenRouter integration
-│
-└── frontend/
-    ├── app/
-    │   ├── dashboard/        # Market overview
-    │   ├── market/           # Stock screener
-    │   ├── stock/[symbol]/   # Stock detail + chart
-    │   ├── news/             # News intelligence
-    │   └── api/              # Next.js API proxy routes
-    ├── components/
-    │   ├── ai/               # ExplainPanel, ChatWidget
-    │   ├── dashboard/        # IndexCard, MoversPanel, etc.
-    │   ├── layout/           # TopNav, MarketTicker
-    │   ├── news/             # NewsCard
-    │   ├── shared/           # Skeleton, ExplainButton
-    │   └── stock/            # CandlestickChart
-    └── lib/
-        └── api.ts            # Typed API client
-```
-
----
-
-## Dữ liệu
-
-- Giá cổ phiếu: Vnstock v5 là provider giá thật cho triển khai mục tiêu; CSV synthetic dành cho demo local. Chủ dự án xác nhận đã hỏi nhà cung cấp và được phép dùng dữ liệu công khai; phạm vi trả lời/điều khoản không được mô tả thêm ở đây.
-- Danh mục mã/ngành: Vnstock v5 cho triển khai thật; CSV synthetic dành cho demo local.
-- Tin tức: RSS VnExpress/VnEconomy, bật cho Render và Docker Compose sau khi chủ dự án xác nhận quyền lưu/hiển thị; bài giữ tên nhà xuất bản và liên kết nguồn. Kiểm tra lại điều khoản trước khi đổi mục đích phân phối.
-- AI: OpenRouter — `deepseek/deepseek-chat-v3.1`; market commentary dashboard hiển thị rule-based snapshot, không gắn nhãn là AI
-- Local Compose mặc định dùng dữ liệu **synthetic demo** tạo bởi `backend/scripts/generate_demo_data.py`, có `data_mode=synthetic-demo` và `source=csv-demo`; không phải giá lịch sử thật. Render mục tiêu dùng `vnstock` và các hàng dữ liệu thật đã lưu trong PostgreSQL.
-- Khi provider thật lỗi, app không thay bằng giá demo tĩnh; nguồn/giá không có phải hiển thị lỗi hoặc `null`.
-- v1 JSON camelCase, prefix `/api/v1`; các route cũ còn lại cho tương thích trong lúc chuyển frontend.
+- [docs/FREE_DAILY_DEPLOYMENT.md](docs/FREE_DAILY_DEPLOYMENT.md): bản miễn phí, cập nhật một lần mỗi ngày.
+- [docs/production-operations.md](docs/production-operations.md): bản có worker riêng, sao lưu, giám sát, và ghi chú về quyền dùng dữ liệu Vnstock.
+- [docs/market-data-architecture.md](docs/market-data-architecture.md): cách lấy và lưu dữ liệu giá.
+- Khi nguồn giá lỗi, app báo lỗi hoặc báo dữ liệu cũ, không tự thay bằng dữ liệu minh hoạ. Tin tức giữ tên nhà xuất bản và link gốc.
