@@ -1,15 +1,12 @@
 export const ACCESS_TOKEN_KEY = 'finsight_access_token'
 
 export async function accountFetch(path: string, init: RequestInit = {}): Promise<Response> {
-  const send = (token: string | null) => fetch(path, {
-    ...init,
-    headers: {
-      ...Object.fromEntries(new Headers(init.headers).entries()),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    credentials: 'same-origin',
-    cache: 'no-store',
-  })
+  const send = (token: string | null) => {
+    // Headers.set ghi đè, tránh gửi hai giá trị Authorization khi nơi gọi đã truyền sẵn token.
+    const headers = new Headers(init.headers)
+    if (token) headers.set('Authorization', `Bearer ${token}`)
+    return fetch(path, { ...init, headers, credentials: 'same-origin', cache: 'no-store' })
+  }
 
   const token = sessionStorage.getItem(ACCESS_TOKEN_KEY)
   const response = await send(token)
