@@ -1,43 +1,11 @@
 'use client'
 
 import { X, Sparkles, TrendingUp, ShieldAlert, Eye, Zap, Cpu, BookOpen, Loader2 } from 'lucide-react'
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState } from 'react'
 import type { AIExplainRequest, AIExplainResponse } from '@/lib/api'
 import { explainItem } from '@/lib/api'
 import { useAiEnabled } from '@/lib/useAiEnabled'
-
-function buildFallback(req: AIExplainRequest | null): AIExplainResponse | null {
-  if (!req) return null
-  const t = req.symbol ?? req.title
-  if (req.type === 'stock') {
-    return {
-      summary: `Đang phân tích ${t}. FinSight sẽ tổng hợp dữ liệu kỹ thuật (MA, RSI, xu hướng giá) và cơ bản (ngành, vĩ mô, tin tức).`,
-      key_drivers: ['Giá và khối lượng giao dịch', 'Xu hướng kỹ thuật ngắn hạn', 'Bối cảnh ngành và tin tức'],
-      bullish_factors: ['Dòng tiền đang chú ý mã này', 'Xu hướng có thể đang cải thiện', 'Ngành hỗ trợ'],
-      risk_factors: ['Rung lắc theo thị trường chung', 'Khối lượng chưa xác nhận', 'Tin xấu đột ngột'],
-      watch_next: ['MA20 và MA50', 'RSI14', 'Phản ứng phiên tới'],
-      forecast: {
-        direction: 'Chưa rõ hướng',
-        horizon: 'T+1 đến T+5',
-        confidence: 35,
-        basis: 'Chưa đủ dữ liệu để chọn một hướng có ưu thế.',
-      },
-    }
-  }
-  return {
-    summary: `Phân tích ${req.title} sẽ rõ hơn khi FinSight thu thập đủ dữ liệu ngữ cảnh.`,
-    key_drivers: ['Dòng tiền và độ rộng', 'Ngành liên quan', 'Tín hiệu tin tức'],
-    bullish_factors: ['Hỗ trợ từ nhóm dẫn dắt', 'Bối cảnh tích cực', 'Xác suất lan tỏa'],
-    risk_factors: ['Có thể đảo nhịp', 'Dữ liệu chưa đủ', 'Tin tức bất ngờ'],
-    watch_next: ['Xác nhận đóng cửa', 'Phản ứng ngành liên quan', 'Thanh khoản'],
-    forecast: {
-      direction: 'Giằng co',
-      horizon: 'T+1 đến T+5',
-      confidence: 35,
-      basis: 'Dự báo tham khảo khi dữ liệu nền còn hạn chế.',
-    },
-  }
-}
+import { EmptyState } from '@/components/fs'
 
 const SNAPSHOT_LABELS: Record<string, string> = {
   symbol: 'Mã', company_name: 'Công ty', sector: 'Ngành', exchange: 'Sàn',
@@ -64,23 +32,24 @@ export function ExplainPanel({ isOpen, onClose, request }: Props) {
   const aiEnabled = useAiEnabled()
   const [data, setData] = useState<AIExplainResponse | null>(null)
   const [loading, setLoading] = useState(false)
-  const fallback = useMemo(() => buildFallback(request), [request])
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!isOpen || !request) { setData(null); return }
     let cancelled = false
     setLoading(true)
     setData(null)
+    setFailed(false)
 
     explainItem(request)
       .then((res) => { if (!cancelled) setData(res) })
-      .catch(() => {
-        if (!cancelled) setData(fallback)
-      })
+      // Không có câu trả lời thì nói là không có, không dựng nhận định thay thế.
+      .catch(() => { if (!cancelled) setFailed(true) })
       .finally(() => { if (!cancelled) setLoading(false) })
 
     return () => { cancelled = true }
-  }, [fallback, isOpen, request])
+  }, [attempt, isOpen, request])
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -90,7 +59,7 @@ export function ExplainPanel({ isOpen, onClose, request }: Props) {
 
   if (!aiEnabled || !isOpen) return null
 
-  const active = data ?? (loading ? null : fallback)
+  const active = data
 
   return (
     <>
@@ -130,10 +99,9 @@ export function ExplainPanel({ isOpen, onClose, request }: Props) {
             </div>
           )}
 
-          {/* Preview while loading */}
-          {loading && fallback && (
-            <div className="rounded-2xl border border-[var(--fs-signal)]/[0.15] bg-[var(--fs-paper)] p-4">
-              <p className="text-xs text-[var(--fs-muted)] italic">{fallback.summary}</p>
+          {failed && !loading && (
+            <div role="alert">
+              <EmptyState title="Chưa lấy được phần giải thích" hint="Dịch vụ giải thích không phản hồi." action={{ label: 'Thử lại', onClick: () => setAttempt((n) => n + 1) }} />
             </div>
           )}
 

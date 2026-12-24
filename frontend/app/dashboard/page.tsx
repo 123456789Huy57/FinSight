@@ -9,9 +9,9 @@ import { CommentaryPanel } from '@/components/dashboard/CommentaryPanel'
 import { BreadthPanel, SectorPanel } from '@/components/dashboard/BreadthSectorPanel'
 import { Watchlist } from '@/components/dashboard/Watchlist'
 import { NewsPanel } from '@/components/dashboard/NewsPanel'
-import { ExplainPanel } from '@/components/ai/ExplainPanel'
+import { ExplainPanel } from '@/components/ai/LazyExplainPanel'
 import { ChatWidget } from '@/components/ai/ChatWidget'
-import { PageHeader } from '@/components/fs'
+import { EmptyState, PageHeader } from '@/components/fs'
 import { MarketHeatmapLive } from '@/components/market/MarketHeatmapLive'
 import { MarketStatusBadge } from '@/components/shared/MarketStatusBadge'
 import { useMarketPolling } from '@/lib/useMarketPolling'
@@ -45,6 +45,8 @@ export default function DashboardPage() {
   const [loadingMain,       setLoadingMain]       = useState(true)
   const [loadingCommentary, setLoadingCommentary] = useState(true)
   const [loadingNews,       setLoadingNews]       = useState(true)
+  const [mainFailed,        setMainFailed]        = useState(false)
+  const [newsFailed,        setNewsFailed]        = useState(false)
   const [lastUpdated,       setLastUpdated]       = useState<string | null>(null)
   const [syntheticData,     setSyntheticData]     = useState(false)
 
@@ -78,8 +80,9 @@ export default function DashboardPage() {
       setLoadingNews(true)
     }
     const newsTask = getNewsIntelligence()
-      .then((result) => setNews(result?.items ?? []))
-      .catch(() => setNews([]))
+      .then((result) => { setNews(result?.items ?? []); setNewsFailed(false) })
+      // Lượt làm mới ngầm bị lỗi thì giữ tin đang hiện.
+      .catch(() => { if (!silent) { setNews([]); setNewsFailed(true) } })
       .finally(() => {
         if (!silent) setLoadingNews(false)
       })
@@ -89,6 +92,7 @@ export default function DashboardPage() {
         getMarketCommentary(),
       ])
 
+      if (!silent) setMainFailed(idxRes.status === 'rejected' && commentaryRes.status === 'rejected')
       if (idxRes.status === 'fulfilled' && idxRes.value?.indices?.length)
         setIndices(idxRes.value.indices)
       if (idxRes.status === 'fulfilled')
@@ -138,6 +142,7 @@ export default function DashboardPage() {
         <main className="mx-auto max-w-[1240px] px-4 pb-20 pt-8 sm:px-6">
           <PageHeader
             title="Tổng quan thị trường"
+            loading={loadingMain && !lastUpdated}
             dataMode={indices[0]?.data_mode}
             asOf={lastUpdated}
             source={indices[0]?.source}
@@ -164,7 +169,12 @@ export default function DashboardPage() {
           )}
 
           <div className="mt-6 space-y-4">
-            <IndexStrip indices={indices} onExplain={handleExplain} />
+            {mainFailed && (
+              <div role="alert" className="rounded-xl border border-[var(--fs-line)] bg-white">
+                <EmptyState title="Không tải được dữ liệu thị trường" hint="Máy chủ chưa phản hồi." action={{ label: 'Thử lại', onClick: () => void fetchMain() }} />
+              </div>
+            )}
+            <IndexStrip indices={indices} loading={loadingMain} onExplain={handleExplain} />
 
             <MarketHeatmapLive height={480} />
 
@@ -173,6 +183,7 @@ export default function DashboardPage() {
                 className="lg:col-span-8"
                 items={news}
                 loading={loadingNews}
+                onRetry={newsFailed ? () => void fetchMain() : undefined}
                 onExplain={handleExplain}
               />
 

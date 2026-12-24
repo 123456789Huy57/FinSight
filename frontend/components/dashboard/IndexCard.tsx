@@ -2,6 +2,7 @@
 
 import type { MarketIndex, AIExplainRequest } from '@/lib/api'
 import { ExplainButton } from '@/components/shared/ExplainButton'
+import { Skeleton } from '@/components/shared/Skeleton'
 import { Change } from '@/components/fs'
 import { fmtPrice, fmtCompact } from '@/lib/format'
 
@@ -40,15 +41,25 @@ export function IndexCard({ index, onExplain }: {
   )
 }
 
-export function IndexStrip({ indices, onExplain }: { indices: MarketIndex[]; onExplain: (req: AIExplainRequest) => void }) {
-  if (!indices.length) return null
+export function IndexStrip({ indices, loading, onExplain }: { indices: MarketIndex[]; loading?: boolean; onExplain: (req: AIExplainRequest) => void }) {
+  const shown = indices.slice(0, 4)
+  if (!shown.length && !loading) return null
+  const count = shown.length || 3
   return (
     <section
       aria-label="Chỉ số thị trường"
-      className="grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--fs-line)] bg-[var(--fs-line)] lg:grid-cols-4"
+      aria-busy={!shown.length}
+      className={`grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--fs-line)] bg-[var(--fs-line)] ${count === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}
     >
-      {indices.slice(0, 4).map((idx) => (
-        <div key={idx.symbol} className="min-w-0 bg-white">
+      {shown.length === 0 && Array.from({ length: count }, (_, i) => (
+        <div key={i} className="h-[107px] space-y-2.5 bg-white px-5 py-4 max-lg:last:col-span-2">
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-6 w-28" />
+          <Skeleton className="h-3 w-24" />
+        </div>
+      ))}
+      {shown.map((idx) => (
+        <div key={idx.symbol} className="min-w-0 bg-white max-lg:last:odd:col-span-2">
           <IndexCard index={idx} onExplain={onExplain} />
         </div>
       ))}

@@ -7,6 +7,7 @@ import { ExplainButton } from '@/components/shared/ExplainButton'
 import { Skeleton } from '@/components/shared/Skeleton'
 import { Panel, Change, SymbolChip, EmptyState } from '@/components/fs'
 import { formatNewsTime } from '@/components/news/NewsCard'
+import { categoryLabel } from '@/lib/format'
 
 function Reaction({ r }: { r: NewsReaction | undefined }) {
   const label = reactionLabel(r, 't1')
@@ -17,11 +18,12 @@ function Reaction({ r }: { r: NewsReaction | undefined }) {
 interface NewsPanelProps {
   items: NewsItem[]
   loading?: boolean
+  onRetry?: () => void
   onExplain: (req: AIExplainRequest) => void
   className?: string
 }
 
-export function NewsPanel({ items, loading, onExplain, className = '' }: NewsPanelProps) {
+export function NewsPanel({ items, loading, onRetry, onExplain, className = '' }: NewsPanelProps) {
   return (
     <Panel
       title="Tin & phản ứng giá"
@@ -37,6 +39,8 @@ export function NewsPanel({ items, loading, onExplain, className = '' }: NewsPan
             </div>
           ))}
         </div>
+      ) : onRetry ? (
+        <EmptyState title="Không tải được tin" action={{ label: 'Thử lại', onClick: onRetry }} />
       ) : items.length === 0 ? (
         <EmptyState title="Chưa có tin" hint="Dữ liệu tin sẽ hiện khi nguồn tin sẵn sàng." />
       ) : (
@@ -67,7 +71,7 @@ export function NewsPanel({ items, loading, onExplain, className = '' }: NewsPan
                       />
                     </div>
                     <p className="mt-0.5 text-[12px] text-[var(--fs-muted)]">
-                      {[item.category, item.marketImpact].filter(Boolean).join(', ')}
+                      {[categoryLabel(item.category), item.marketImpact].filter(Boolean).join(', ')}
                     </p>
                   </td>
                   <td className="hidden px-2 py-3 sm:table-cell">

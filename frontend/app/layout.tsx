@@ -1,6 +1,6 @@
-import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { TopNav } from '@/components/layout/TopNav'
+import { ServerNotice } from '@/components/layout/ServerNotice'
 import '@fontsource/be-vietnam-pro/400.css'
 import '@fontsource/be-vietnam-pro/500.css'
 import '@fontsource/be-vietnam-pro/600.css'
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="font-sans antialiased bg-[var(--fs-surface)] text-[var(--fs-ink)] min-h-screen">
         <TopNav />
         <main>{children}</main>
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        <ServerNotice />
       </body>
     </html>
   )

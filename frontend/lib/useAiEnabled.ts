@@ -10,7 +10,7 @@ function load(): Promise<boolean> {
   if (!pending) {
     pending = getDataSources()
       .then((d) => (cached = Boolean(d.ai_enabled)))
-      .catch(() => (cached = false))
+      .catch(() => { pending = null; return false })
   }
   return pending
 }

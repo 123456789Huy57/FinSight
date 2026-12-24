@@ -20,8 +20,8 @@ export function BreadthPanel({ breadth, loading, onExplain }: {
   const decPct = (decliners / total) * 100
 
   const stats = [
-    { label: 'Tăng', value: advancers, color: 'var(--fs-up)' },
-    { label: 'Đứng', value: unchanged, color: 'var(--fs-flat)' },
+    { label: 'Tăng', value: advancers, color: 'var(--fs-up-text)' },
+    { label: 'Đứng', value: unchanged, color: 'var(--fs-flat-text)' },
     { label: 'Giảm', value: decliners, color: 'var(--fs-down)' },
   ]
 
@@ -37,6 +37,9 @@ export function BreadthPanel({ breadth, loading, onExplain }: {
         />
       }
     >
+      {!loading && !breadth ? (
+        <p className="px-5 py-4 text-[14px] text-[var(--fs-muted)]">Chưa có dữ liệu</p>
+      ) : (
       <div className="space-y-3 px-5 py-4">
         {loading ? (
           <Skeleton className="h-2 w-full rounded-full" />
@@ -60,6 +63,7 @@ export function BreadthPanel({ breadth, loading, onExplain }: {
           ))}
         </div>
       </div>
+      )}
     </Panel>
   )
 }

@@ -2,6 +2,8 @@
 // FinSight API Client
 // ============================================================
 
+import { HttpError, withServerWait } from './server-wait'
+
 export type DataMode = 'synthetic-demo' | 'market-provider' | 'external-feed'
 
 export type MarketDataStatus = {
@@ -204,6 +206,15 @@ export type MarketCommentaryResponse = {
   method?: string
 }
 
+export type LinkEvidence = {
+  symbol: string
+  /** ticker: tin viết đúng mã; company_name: tin nhắc tên công ty; null: không còn thấy từ khớp. */
+  matchType: 'ticker' | 'company_name' | null
+  matchedText: string | null
+  field: 'headline' | 'summary' | null
+  companyName: string | null
+}
+
 export type NewsItem = {
   id: string
   headline: string
@@ -212,6 +223,7 @@ export type NewsItem = {
   insight: string
   marketImpact: string
   affectedTickers: string[]
+  linkEvidence?: LinkEvidence[]
   url?: string
   category?: string | null
   sentimentScore?: number
@@ -389,14 +401,17 @@ export type DataSourcesResponse = {
 // HTTP helpers
 // ============================================================
 
-async function get<T>(path: string, timeoutMs = 12_000): Promise<T> {
+const get = <T>(path: string, timeoutMs = 12_000): Promise<T> =>
+  withServerWait(() => getOnce<T>(path, timeoutMs))
+
+async function getOnce<T>(path: string, timeoutMs: number): Promise<T> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const res = await fetch(path, { cache: 'no-store', signal: controller.signal })
     if (!res.ok) {
       const text = await res.text()
-      throw new Error(text || `${res.status} ${res.statusText}`)
+      throw new HttpError(res.status, text || `${res.status} ${res.statusText}`)
     }
     return res.json() as Promise<T>
   } finally {
@@ -417,7 +432,7 @@ async function post<T>(path: string, body: unknown, timeoutMs = 25_000): Promise
     })
     if (!res.ok) {
       const text = await res.text()
-      throw new Error(text || `${res.status} ${res.statusText}`)
+      throw new HttpError(res.status, text || `${res.status} ${res.statusText}`)
     }
     return res.json() as Promise<T>
   } finally {
@@ -447,7 +462,12 @@ export const getMarketIndices = async (): Promise<MarketIndicesResponse> => {
     data_mode: response.dataMode,
   }
 }
-export const getMarketStatus = () => get<MarketStatus>('/api/v1/market/status')
+// Thanh menu và trang cùng hỏi trạng thái phiên khi mở: dùng chung một request.
+let statusInFlight: Promise<MarketStatus> | null = null
+export const getMarketStatus = (): Promise<MarketStatus> => {
+  statusInFlight ??= get<MarketStatus>('/api/v1/market/status').finally(() => { statusInFlight = null })
+  return statusInFlight
+}
 export const getTopMovers = async (): Promise<TopMoversResponse> => {
   const [gainers, losers] = await Promise.all([
     get<{ items: Array<{ symbol: string; exchange: string | null; price: number | null; change: number | null; percentChange: number | null; volume: number | null }>; asOf: string | null }>('/api/v1/market/movers?type=gainers&limit=10'),
@@ -670,7 +690,7 @@ export const getNewsIntelligence = async (options: NewsQuery = {}): Promise<News
   if (options.symbol) params.set('symbol', options.symbol.toUpperCase())
   params.set('limit', String(Math.min(200, Math.max(1, options.limit ?? 50))))
   params.set('offset', String(Math.max(0, options.offset ?? 0)))
-  const response = await get<{ items: Array<{ id: string; headline: string; summary: string | null; source: string; timestamp: string; sentiment: string; sentimentScore: number; sentimentMethod: string; category: string | null; relatedSymbols: string[]; reactions: NewsReaction[]; url: string; possibleImpact?: string; observedImpact?: string; impactConfidence?: NewsItem['impactConfidence']; impactDetail?: NewsItem['impactDetail']; forecast?: NewsItem['forecast'] }>; total: number; limit: number; offset: number; source: string | null; dataMode: DataMode | null; asOf: string | null; status: 'disabled' | 'available' | 'no_data' }>(`/api/v1/news?${params.toString()}`)
+  const response = await get<{ items: Array<{ id: string; headline: string; summary: string | null; source: string; timestamp: string; sentiment: string; sentimentScore: number; sentimentMethod: string; category: string | null; relatedSymbols: string[]; linkEvidence?: LinkEvidence[]; reactions: NewsReaction[]; url: string; possibleImpact?: string; observedImpact?: string; impactConfidence?: NewsItem['impactConfidence']; impactDetail?: NewsItem['impactDetail']; forecast?: NewsItem['forecast'] }>; total: number; limit: number; offset: number; source: string | null; dataMode: DataMode | null; asOf: string | null; status: 'disabled' | 'available' | 'no_data' }>(`/api/v1/news?${params.toString()}`)
   const impact: Record<string, string> = { positive: 'Tích cực', negative: 'Tiêu cực', neutral: 'Trung lập' }
   return {
     updated_at: response.asOf ?? response.items[0]?.timestamp ?? '',
@@ -683,7 +703,7 @@ export const getNewsIntelligence = async (options: NewsQuery = {}): Promise<News
     status: response.status,
     items: response.items.map((item) => ({ id: item.id, headline: item.headline, source: item.source,
       time: item.timestamp, insight: item.summary ?? '', marketImpact: impact[item.sentiment] ?? 'Theo dõi',
-      affectedTickers: item.relatedSymbols, url: item.url, category: item.category,
+      affectedTickers: item.relatedSymbols, linkEvidence: item.linkEvidence, url: item.url, category: item.category,
       sentimentScore: item.sentimentScore, sentimentMethod: item.sentimentMethod, reactions: item.reactions,
       possibleImpact: item.possibleImpact, observedImpact: item.observedImpact,
       impactConfidence: item.impactConfidence, impactDetail: item.impactDetail, forecast: item.forecast })),

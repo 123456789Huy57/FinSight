@@ -162,6 +162,18 @@ main { min-height: calc(100vh - 64px); }
 .flash-up   { animation: flash-up   0.6s ease-out; }
 .flash-down { animation: flash-down 0.6s ease-out; }
 
+/* ── Chuyển động báo thay đổi ───────────────── */
+@keyframes fs-enter {
+  from { opacity: 0; transform: translateY(6px); }
+}
+.fs-enter  { animation: fs-enter 0.22s cubic-bezier(.22,1,.36,1); }
+.fs-notice { animation: fs-enter 0.24s cubic-bezier(.22,1,.36,1); }
+/* Giữ nội dung cũ trên màn hình, làm mờ trong lúc chờ nội dung mới */
+.fs-swap { transition: opacity 0.18s cubic-bezier(.22,1,.36,1); }
+.fs-swap[aria-busy='true'] { opacity: 0.45; }
+button, a.inline-flex { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled):active { transform: scale(0.98); transition: transform 0.12s cubic-bezier(.22,1,.36,1); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
@@ -184,6 +196,9 @@ main { min-height: calc(100vh - 64px); }
   --fs-up: #12a150;
   --fs-down: #d9343b;
   --fs-flat: #a07a00;
+  /* Bản đậm hơn cho chữ số trên nền sáng, đạt tương phản 4,5:1. Hình khối vẫn dùng ba màu trên. */
+  --fs-up-text: #0b7a3c;
+  --fs-flat-text: #7a5c00;
 }
 
 /* ===== Landing & chart ===== */

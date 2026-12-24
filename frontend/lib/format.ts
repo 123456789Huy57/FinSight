@@ -40,7 +40,15 @@ export function dataModeLabel(mode?: string | null): string {
   }
 }
 
+const CATEGORY_LABEL: Record<string, string> = {
+  economic: 'Kinh tế vĩ mô', regulatory: 'Chính sách', stock: 'Doanh nghiệp', market: 'Thị trường',
+}
+
+export function categoryLabel(category?: string | null): string {
+  return category ? CATEGORY_LABEL[category] ?? category : ''
+}
+
 export function toneOf(n: number | null | undefined): string {
-  if (n == null || Math.abs(n) < 0.005) return 'var(--fs-flat)'
-  return n > 0 ? 'var(--fs-up)' : 'var(--fs-down)'
+  if (n == null || Math.abs(n) < 0.005) return 'var(--fs-flat-text)'
+  return n > 0 ? 'var(--fs-up-text)' : 'var(--fs-down)'
 }
