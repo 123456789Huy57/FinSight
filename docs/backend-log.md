@@ -142,3 +142,11 @@
 - FE-62: giữ danh sách và biểu đồ cũ trong lúc tải bộ lọc mới, ô bản đồ nhiệt trượt tới chỗ mới khi đổi cách tính cỡ, trang đầu chỉ tải bản đồ nhiệt khi cuộn tới. Bỏ `@vercel/analytics` (gây lỗi 404 vì web chạy trên Render) và `recharts` (không dùng).
 - Độ nhảy trang (CLS) ở màn hình 390 px, trung vị 5 lần, chạy local: Tổng quan 0,448 còn 0,026; Tin tức 0,363 còn 0,001; Chi tiết mã 0,143 còn 0,006. Dung lượng JS lần đầu gần như không đổi (188 đến 198 KB gzip).
 - Kiểm tra: 93 test backend, Ruff, mypy; 25 test frontend, lint, build đều qua. Chưa kiểm trên Render.
+
+## 25/12/2026: BE-21, FE-63 (bổ sung sau, AI viết code)
+- BE-21: `scripts.daily_sync` chia thành các bước độc lập, có `--only`. Bước hỏng không chặn bước sau, mỗi bước ghi một dòng vào `provider_job_runs`, có bước hỏng thì mã thoát là 1. Không lấy được tin nào cũng tính là hỏng. Thông báo lỗi không chứa chuỗi kết nối.
+- Workflow có hai job. `news` không cần khóa hay gói Vnstock. `prices` tắt mặc định và không cài gói đó. Không đổi schema.
+- `market_data_status` trả `stale` khi giá cũ từ 10 ngày làm việc, kể cả khi lần chạy cuối thành công. Trước đó một lần chạy tốt từ tháng trước vẫn ra `current`.
+- FE-63: dải "Giá cũ" ở đáy màn hình, nhãn phiên giao dịch không còn chấm xanh khi giá cũ. Dữ liệu minh hoạ hoặc API lỗi thì không báo.
+- Bỏ thẻ `main` lồng nhau ở 4 trang. Bản đồ nhiệt đổi màu đậm nhất để chữ trắng đạt tương phản 4,5. axe trên 6 trang, 1440 và 390 px, với dữ liệu quy mô thật: từ 5 loại lỗi còn 0. Với dữ liệu minh hoạ còn một cảnh báo có từ trước ở nhãn ô "0.00%" của bản đồ nhiệt.
+- Kiểm tra: chạy bước tin với RSS giả trên PostgreSQL riêng, hai lần liên tiếp, lần hai không thêm dòng trùng. Giao diện thử với giá cũ 45 ngày, giá mới và dữ liệu minh hoạ. 106 test backend, Ruff, mypy; 31 test frontend, lint, build đều qua. Chưa kiểm trên Render.

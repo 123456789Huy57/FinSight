@@ -15,6 +15,8 @@ import { EmptyState, PageHeader } from '@/components/fs'
 import { MarketHeatmapLive } from '@/components/market/MarketHeatmapLive'
 import { MarketStatusBadge } from '@/components/shared/MarketStatusBadge'
 import { useMarketPolling } from '@/lib/useMarketPolling'
+import { usePriceAge } from '@/lib/usePriceAge'
+import { formatVnDate } from '@/lib/freshness'
 
 import {
   getMarketIndices,
@@ -135,17 +137,19 @@ export default function DashboardPage() {
   }, [fetchMain])
 
   const marketStatus = useMarketPolling(() => fetchMain(true), 5 * 60_000)
+  const { priceSession } = usePriceAge()
 
   return (
     <>
       <div className="min-h-screen bg-[var(--fs-surface)] text-[var(--fs-ink)]">
-        <main className="mx-auto max-w-[1240px] px-4 pb-20 pt-8 sm:px-6">
+        <div className="mx-auto max-w-[1240px] px-4 pb-20 pt-8 sm:px-6">
           <PageHeader
             title="Tổng quan thị trường"
             loading={loadingMain && !lastUpdated}
             dataMode={indices[0]?.data_mode}
             asOf={lastUpdated}
             source={indices[0]?.source}
+            note={priceSession ? `Chỉ số phiên ${formatVnDate(priceSession)}` : undefined}
             actions={
               <>
                 <MarketStatusBadge status={marketStatus} />
@@ -211,7 +215,7 @@ export default function DashboardPage() {
           <p className="mt-10 text-[12px] text-[var(--fs-muted)]">
             Thông tin chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.
           </p>
-        </main>
+        </div>
       </div>
 
       <ExplainPanel

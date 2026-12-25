@@ -306,7 +306,7 @@ export default function MarketPage() {
     return true
   })
   const snapshotNote = snapshotAt
-    ? `${boardStatus === 'stale' ? 'Ảnh chụp cũ' : 'Bảng giá'} ${quoteSource?.toUpperCase() ?? 'Vnstock'} lấy lúc ${new Date(snapshotAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' })}; có thể trễ.`
+    ? `${boardStatus === 'stale' ? 'Bảng giá cũ' : 'Bảng giá'} chụp lúc ${new Date(snapshotAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' })}${boardStatus === 'stale' ? '' : ', có thể trễ'}`
     : quoteSource === 'vci-eod'
       ? `Giá cuối ngày VCI${lastUpdated ? ` đến ${new Date(lastUpdated).toLocaleDateString('vi-VN', { timeZone: 'UTC', dateStyle: 'short' })}` : ''}; ảnh chụp bảng giá chưa sẵn sàng.`
       : undefined
@@ -314,7 +314,7 @@ export default function MarketPage() {
   return (
     <>
       <div className="min-h-screen bg-[var(--fs-surface)] text-[var(--fs-ink)]">
-        <main className="mx-auto max-w-[1240px] px-4 pb-20 pt-8 sm:px-6">
+        <div className="mx-auto max-w-[1240px] px-4 pb-20 pt-8 sm:px-6">
           <PageHeader
             title="Cổ phiếu"
             loading={loading && !dataSource}
@@ -480,7 +480,7 @@ export default function MarketPage() {
           <p className="mt-10 text-[12px] text-[var(--fs-muted)]">
             Thông tin chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.
           </p>
-        </main>
+        </div>
       </div>
 
       <ExplainPanel isOpen={explainOpen} onClose={() => setExplainOpen(false)} request={explainReq} />

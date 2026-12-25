@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pandas as pd
 
 from jobs.ingest_prices import _bars_for
-from domain.provider_status import market_data_status
+from domain.provider_status import market_data_status, working_days_since
 from providers.csv_seed_provider import CsvSeedProvider
 
 
@@ -95,3 +95,18 @@ def test_market_data_status_distinguishes_missing_current_and_stale_data():
     assert market_data_status(True, "partial") == ("stale", True)
     assert market_data_status(True, "failed") == ("stale", True)
     assert market_data_status(True, None) == ("stale", True)
+
+
+def test_a_successful_run_does_not_hide_old_prices():
+    friday = date(2026, 11, 6)
+    assert market_data_status(True, "success", friday, date(2026, 12, 21)) == ("stale", True)
+    assert market_data_status(True, "success", friday, date(2026, 11, 9)) == ("current", False)
+    # 9 ngày làm việc thì chưa báo, ngày thứ 10 mới báo.
+    assert market_data_status(True, "success", friday, date(2026, 11, 19)) == ("current", False)
+    assert market_data_status(True, "success", friday, date(2026, 11, 20)) == ("stale", True)
+
+
+def test_working_days_skip_weekends_and_future_dates():
+    assert working_days_since(date(2026, 11, 6), date(2026, 11, 8)) == 0
+    assert working_days_since(date(2026, 11, 6), date(2026, 11, 10)) == 2
+    assert working_days_since(date(2026, 11, 6), date(2026, 11, 1)) == 0

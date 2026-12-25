@@ -2,8 +2,9 @@
 const NORMAL_BANDS: Record<string, number> = { HOSE: 7, HNX: 10, UPCOM: 15 }
 
 const UNCHANGED = '#6a5d22'
-const UP_STOPS = ['#34514a', '#2c6b4e', '#23894f', '#18a957']
-const DOWN_STOPS = ['#5e3a43', '#823a46', '#a8353f', '#df2f37']
+// Chữ trong ô màu trắng, cỡ nhỏ nhất 10px, nên mọi màu phải đạt tương phản 4,5.
+const UP_STOPS = ['#34514a', '#2b634a', '#1f7347', '#0c8142']
+const DOWN_STOPS = ['#5e3a43', '#823a46', '#a8353f', '#d3262f']
 
 export const HEATMAP_LEGEND = {
   down: DOWN_STOPS[2], flat: UNCHANGED, up: UP_STOPS[2],

@@ -8,7 +8,14 @@ Dự án cá nhân của Nguyễn Quang Huy, làm từ 06/2026 đến 11/2026. F
 
 Ảnh trong README chụp từ bản chạy local với dữ liệu minh hoạ, không phải giá thị trường thật.
 
-Bổ sung ngày 25/12/2026, có AI viết code: phần "Vì sao gắn mã" ở trang Tin tức, thông báo khi máy chủ miễn phí đang khởi động, sửa trạng thái lỗi. Chi tiết ở cuối [nhật ký](docs/backend-log.md).
+Bổ sung ngày 25/12/2026, có AI viết code: phần "Vì sao gắn mã" ở trang Tin tức, thông báo khi máy chủ miễn phí đang khởi động, đồng bộ tin tách khỏi giá, dải báo giá cũ. Chi tiết ở cuối [nhật ký](docs/backend-log.md).
+
+## Trạng thái dữ liệu, ngày 25/12/2026
+
+- **Giá đã dừng.** Lần đồng bộ thành công cuối trên GitHub Actions là ngày 10/11/2026. Từ đó tới 24/12, cả 32 lần chạy theo lịch đều lỗi ở bước đăng nhập Vnstock. Nhà cung cấp [ngừng xác thực bản cũ từ 10/11/2026](https://vnstocks.com/onboard-member/migration). Dự án này cũng [bị PyPI cách ly từ 24/09/2026](https://pypi.org/project/vnstock/), nên mình tắt job giá và không cài gói đó nữa.
+- **Tin có job riêng.** Trước đây giá lỗi thì tin cũng dừng. Tin trong thời gian đó không lấy lại được, vì RSS chỉ giữ tin gần đây.
+- **Trang tự báo.** Khi giá cũ từ 10 ngày làm việc, trang hiện dải "Giá cũ" kèm phiên cuối, và không còn chấm xanh cạnh phiên giao dịch.
+- **Chưa có số đo T+1 và T+5 từ giá thật.** Phần đo còn ba lỗi đã biết, để sửa khi có nguồn giá mới: VN-Index chỉ được lấy lần đầu trong `daily_sync` nên tin sau ngày đó không đo được; mã mới nằm chung lô với mã cũ chỉ nhận vài ngày giá; và việc ghi kết quả vỡ khi có hơn 1.213 liên kết tin và mã.
 
 ## Vấn đề
 
@@ -98,7 +105,7 @@ cd frontend && npm test && npm run lint && npm run build
 
 ## Công nghệ
 
-Next.js 16, TypeScript, Tailwind CSS v4, lightweight-charts. FastAPI, SQLAlchemy async, Alembic, PostgreSQL, Redis (tùy chọn). GitHub Actions chạy test và đồng bộ giá cuối ngày.
+Next.js 16, TypeScript, Tailwind CSS v4, lightweight-charts. FastAPI, SQLAlchemy async, Alembic, PostgreSQL, Redis (tùy chọn). GitHub Actions chạy test và lấy tin mỗi ngày làm việc.
 
 ## Biến môi trường
 
@@ -119,7 +126,7 @@ Next.js 16, TypeScript, Tailwind CSS v4, lightweight-charts. FastAPI, SQLAlchemy
 
 ## Triển khai và dữ liệu
 
-- [docs/FREE_DAILY_DEPLOYMENT.md](docs/FREE_DAILY_DEPLOYMENT.md): bản miễn phí, cập nhật một lần mỗi ngày.
+- [docs/FREE_DAILY_DEPLOYMENT.md](docs/FREE_DAILY_DEPLOYMENT.md): bản miễn phí, lấy tin một lần mỗi ngày làm việc.
 - [docs/production-operations.md](docs/production-operations.md): bản có worker riêng, sao lưu, giám sát, và ghi chú về quyền dùng dữ liệu Vnstock.
 - [docs/market-data-architecture.md](docs/market-data-architecture.md): cách lấy và lưu dữ liệu giá.
 - Khi nguồn giá lỗi, app báo lỗi hoặc báo dữ liệu cũ, không tự thay bằng dữ liệu minh hoạ. Tin tức giữ tên nhà xuất bản và link gốc.

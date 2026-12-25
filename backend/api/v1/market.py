@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from db.models import IndexBar, MarketSnapshot, PriceBar, ProviderJobRun, Symbol
 from db.session import AsyncSessionLocal
 from domain.provider_status import market_data_status
-from jobs.ingest_quotes import quote_refresh_due
+from jobs.ingest_quotes import VN_TZ, quote_refresh_due
 from providers.factory import get_configured_market_source_id
 
 router = APIRouter(prefix="/api/v1/market", tags=["v1 market"])
@@ -346,7 +346,11 @@ async def data_status():
                 ProviderJobRun.job_name == "price-history",
             ).order_by(ProviderJobRun.started_at.desc()).limit(1)
         )
-    status, stale = market_data_status(latest_price is not None, last_run.status if last_run else None)
+    # Demo prices end on a fixed date by design, so their age is not a warning.
+    status, stale = market_data_status(
+        latest_price is not None, last_run.status if last_run else None,
+        None if source == "csv-demo" else latest_price, datetime.now(VN_TZ).date(),
+    )
     return {
         "source": source,
         "dataMode": "synthetic-demo" if source == "csv-demo" else "market-provider",

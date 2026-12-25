@@ -1,6 +1,7 @@
 'use client'
 
 import type { MarketStatus, MarketSession } from '@/lib/api'
+import { usePriceAge } from '@/lib/usePriceAge'
 
 const SESSION_LABEL: Record<MarketSession, string> = {
   morning:     'Phiên sáng',
@@ -17,6 +18,8 @@ interface Props {
 }
 
 export function MarketStatusBadge({ status, className = '' }: Props) {
+  const { priceSession } = usePriceAge()
+
   if (!status) {
     return (
       <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[12px] text-[var(--fs-muted)] ${className}`}>
@@ -26,8 +29,10 @@ export function MarketStatusBadge({ status, className = '' }: Props) {
     )
   }
 
-  const open = status.is_open
-  const label = SESSION_LABEL[status.session] ?? 'Thị trường'
+  // Sàn đang mở nhưng giá trên trang đã cũ thì không dùng chấm xanh.
+  const open = status.is_open && !priceSession
+  const session = SESSION_LABEL[status.session] ?? 'Thị trường'
+  const label = status.is_open && priceSession ? `${session}, giá cũ` : session
 
   return (
     <span

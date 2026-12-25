@@ -15,7 +15,7 @@ const container = 'mx-auto max-w-[1240px] px-4 sm:px-6';
 export default function Landing() {
   return (
     <div className="bg-white text-[var(--fs-ink)]">
-      <main>
+      <div>
         {/* 1. Hero: chính là biểu đồ tin → giá */}
         <section className={`${container} pt-12 sm:pt-20`}>
           <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
@@ -112,7 +112,7 @@ export default function Landing() {
             </Link>
           </div>
         </section>
-      </main>
+      </div>
 
       <footer className={`${container} flex flex-col gap-4 py-10 text-[13px] text-[var(--fs-muted)] md:flex-row md:items-center md:justify-between`}>
         <div className="flex items-center gap-2 text-[var(--fs-ink)]">

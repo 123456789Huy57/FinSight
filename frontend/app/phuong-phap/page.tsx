@@ -22,7 +22,7 @@ const STEPS = [
 ];
 
 const LIMITS = [
-  'Giá hiện là dữ liệu minh hoạ nên chưa có số đo thật.',
+  'T+1 và T+5 chỉ có số khi có đủ giá thật của các phiên sau ngày đăng tin. Với dữ liệu minh hoạ, hoặc khi giá ngừng cập nhật, trang ghi là chưa đủ dữ liệu.',
   'Từ điển từ khoá không phải mô hình học máy.',
   'Kết quả là biến động quan sát được, không khẳng định nhân quả và không phải khuyến nghị đầu tư.',
 ];
@@ -30,7 +30,7 @@ const LIMITS = [
 export default function Methodology() {
   return (
     <div className="bg-white text-[var(--fs-ink)]">
-      <main className="mx-auto max-w-[1240px] px-4 pb-24 pt-14 sm:px-6 sm:pt-20">
+      <div className="mx-auto max-w-[1240px] px-4 pb-24 pt-14 sm:px-6 sm:pt-20">
         <h1 className="fs-display max-w-[760px] text-[40px] sm:text-[60px]">Từ tiêu đề đến bằng chứng</h1>
         <p className="mt-5 max-w-[520px] text-[18px] leading-[1.5] text-[var(--fs-ink-2)]">
           Cách FinSight gắn một bản tin với mã cổ phiếu và đo phản ứng giá đi kèm.
@@ -62,7 +62,7 @@ export default function Methodology() {
         >
           Mở dashboard
         </Link>
-      </main>
+      </div>
     </div>
   );
 }

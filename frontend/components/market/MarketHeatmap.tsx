@@ -139,7 +139,7 @@ export function MarketHeatmap({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-5">
         <div className="flex items-baseline gap-2">
-          <h3 className="text-[15px] font-medium tracking-[-0.01em] text-white">{title}</h3>
+          <h2 className="text-[15px] font-medium tracking-[-0.01em] text-white">{title}</h2>
           <span className="text-[13px] text-white/60">{exchange}</span>
         </div>
         <div role="tablist" aria-label="Kích thước ô theo" className="flex rounded-full bg-white/[0.06] p-1">
@@ -222,7 +222,7 @@ export function MarketHeatmap({
                   )}
                   {showPct && (
                     <span
-                      className="mt-[0.3em] font-medium leading-none tabular-nums text-white/90"
+                      className="mt-[0.3em] font-medium leading-none tabular-nums text-white"
                       style={{ fontSize: Math.max(10, sym * 0.62) }}
                     >
                       {fmtPct(s.change)}
