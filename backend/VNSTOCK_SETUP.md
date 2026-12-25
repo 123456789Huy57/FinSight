@@ -1,5 +1,7 @@
 # Vnstock Community setup
 
+> **25/12/2026: do not install this package for now.** PyPI lists the project as [quarantined since 24/09/2026](https://pypi.org/project/vnstock/), and the vendor [stopped authenticating older versions on 10/11/2026](https://vnstocks.com/onboard-member/migration), including the 5.2.1 pinned here. The scheduled job no longer installs it. The steps below describe the setup as it was in November 2026.
+
 FinSight uses Vnstock Community locally and for its planned public Render deployment. The project owner attests that they asked the provider and were told public use is allowed. This records the owner's report only: it does not assert a written grant, invent scope or terms, or imply that Vnstock's software license itself grants rights to upstream VCI/KBS data. Keep use within the scope the owner confirmed and revisit it if distribution or use changes. Community requires an API key; Guest access cannot call the adapter's symbol-directory route.
 
 ## One-time setup

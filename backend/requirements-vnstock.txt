@@ -1,2 +1,4 @@
+# Tạm không cài: PyPI cách ly dự án vnstock từ 24/09/2026, bản 5.2.1 ngừng xác thực từ 10/11/2026.
+# Không cài trong môi trường có DATABASE_URL. Xem VNSTOCK_SETUP.md.
 --extra-index-url https://vnstocks.com/api/packages
 vnstock==5.2.1

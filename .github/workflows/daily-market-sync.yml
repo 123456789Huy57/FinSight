@@ -6,7 +6,39 @@ on:
   workflow_dispatch:
 
 jobs:
-  sync:
+  # Tin RSS: không cần nguồn giá.
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      ENVIRONMENT: production
+      NEWS_FEED_ENABLED: "true"
+      DATABASE_URL: ${{ secrets.MARKET_DATABASE_URL }}
+      REDIS_URL: ""
+      JWT_SECRET: ${{ secrets.MARKET_JWT_SECRET }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Apply migrations
+        run: alembic upgrade head
+      - name: Refresh news
+        run: python -m scripts.daily_sync --only news
+
+  # Giá: tắt mặc định từ 25/12/2026. PyPI cách ly dự án vnstock từ 24/09/2026 và bản
+  # đang dùng ngừng xác thực từ 10/11/2026. Job này có DATABASE_URL nên không được cài
+  # gói đó. Khi có nguồn giá khác: thêm provider, rồi đặt biến
+  # PRICE_SYNC_ENABLED là true trong Settings > Actions > Variables.
+  prices:
+    if: ${{ !cancelled() && vars.PRICE_SYNC_ENABLED == 'true' }}
+    needs: news
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -15,34 +47,16 @@ jobs:
     env:
       ENVIRONMENT: production
       MARKET_PROVIDER: vnstock
-      NEWS_FEED_ENABLED: "true"
       DATABASE_URL: ${{ secrets.MARKET_DATABASE_URL }}
       REDIS_URL: ""
       JWT_SECRET: ${{ secrets.MARKET_JWT_SECRET }}
-      VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
-      VNSTOCK_HOME: ${{ github.workspace }}/.vnstock
-      VNSTOCK_SYMBOLS: ALL
-      VNSTOCK_PRIORITY_SYMBOLS: HPG,FPT,VCB,ACB,MBB,BID,SSI,VHM,VIC,VRE
-      VNSTOCK_REQUEST_DELAY_SECONDS: "6"
-      PROVIDER_RPM: "60"
-      PYTHONPATH: ${{ github.workspace }}/backend
     steps:
-      - uses: actions/checkout@v4
-      - name: Restore Vnstock device identity
-        uses: actions/cache@v4
-        with:
-          path: .vnstock
-          key: vnstock-device-${{ github.ref_name }}
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: backend/requirements-vnstock.txt
-      - name: Install dependencies
-        run: |
-          pip install -r requirements.txt
-          pip install -r requirements-vnstock.txt
-      - name: Apply migrations
-        run: alembic upgrade head
-      - name: Refresh market data
-        run: python -m scripts.daily_sync
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Refresh prices
+        run: python -m scripts.daily_sync --only symbols,quotes,history,studies
