@@ -1,7 +1,9 @@
 """Link news text to listed Vietnamese tickers.
 
 Rule: "not sure -> no link". A ticker is linked only when
-  (1) the exact upper-case ticker appears as a standalone token, or
+  (1) the exact upper-case ticker appears as a standalone token; when that
+      ticker is also an everyday word (HCM, BOT, API), the text must call it a
+      stock: "cổ phiếu HCM", "mã HCM", "(HOSE: HCM)", or
   (2) the distinctive core of the company name appears as whole words.
 The core name is the company name with legal-form and generic sector words
 removed (e.g. "Công ty Cổ phần Tập đoàn Hòa Phát" -> "hoa phat"). A core
@@ -21,6 +23,20 @@ GENERIC_TICKER_TOKENS = {
     "ROE", "ROA", "PMP", "PMW",
 }
 
+# Codes that headlines also use as ordinary words or abbreviations: a city, a gold
+# brand, a contract type, a technology. Written from general knowledge, not from an
+# exchange list; a code nobody lists here does no harm.
+AMBIGUOUS_TICKERS = {
+    "HCM", "SJC", "BOT", "API", "APP", "TOP", "ICT", "LLM", "TTF", "CNC", "VAT",
+    "PPI", "SMA", "HTC", "HTV", "VIP", "TNT", "MAC", "FIT", "TIP", "HOT", "SAP",
+    "CIC", "ACE", "NET", "PET", "VIN", "TIN", "HAI", "NAM", "UNI", "ISO", "LNG",
+}
+_CODE = r"[A-Z][A-Z0-9]{2}"
+_CALLED_A_STOCK = re.compile(
+    r"(?:(?<!\w)(?i:cổ phiếu|mã cổ phiếu|mã chứng khoán|mã ck|mã|cp)\s+|(?<!\w)(?i:hose|hsx|hnx|upcom)\s*:\s*)"
+    rf"({_CODE}(?:\s*(?:,|và|/|-)\s*{_CODE})*)(?!\w)"
+)
+
 # Legal-form and generic words stripped from a company name before matching.
 NAME_STOPWORDS = (
     "tong cong ty", "cong ty co phan", "cong ty tnhh", "cong ty", "co phan",
@@ -31,6 +47,18 @@ NAME_STOPWORDS = (
     "joint stock company", "holdings", "company", "cong thuong",
 )
 
+# "Công ty Cổ phần Đầu tư Đà Nẵng" keeps only "da nang" as its core, and a story
+# about the city is not a story about the company.
+PLACES = {
+    "thanh pho ho chi minh", "tp ho chi minh", "ho chi minh", "thanh pho ha noi", "tp ha noi", "da nang", "hai phong", "can tho",
+    "an giang", "bac giang", "bac kan", "bac lieu", "bac ninh", "ba ria vung tau", "vung tau", "ben tre", "binh dinh", "binh duong",
+    "binh phuoc", "binh thuan", "ca mau", "cao bang", "dak lak", "dak nong", "dien bien", "dong nai", "dong thap", "gia lai",
+    "ha giang", "ha nam", "ha tinh", "hai duong", "hau giang", "hung yen", "khanh hoa", "kien giang", "kon tum", "lai chau",
+    "lam dong", "lang son", "lao cai", "long an", "nam dinh", "nghe an", "ninh binh", "ninh thuan", "phu tho", "phu yen",
+    "quang binh", "quang nam", "quang ngai", "quang ninh", "quang tri", "soc trang", "son la", "tay ninh", "thai binh",
+    "thai nguyen", "thanh hoa", "thua thien hue", "tien giang", "tra vinh", "tuyen quang", "vinh long", "vinh phuc", "yen bai",
+}
+
 # Core names that are ordinary phrases and must never count as evidence.
 COMMON_PHRASES = {
     "tuong lai", "phat trien", "dau tu", "xay dung", "thuong mai", "dich vu",
@@ -40,7 +68,7 @@ COMMON_PHRASES = {
     "hang khong", "bao hiem", "chung khoan", "the gioi", "quoc te",
     "sai gon", "ha noi", "mien nam", "mien bac", "thanh cong", "hung thinh",
     "an phat", "phu cuong", "tan phu", "hoa binh", "petrovietnam",
-}
+} | PLACES
 MIN_CORE_LEN = 6
 
 
@@ -85,11 +113,17 @@ def _tokens(text: str) -> list[tuple[str, int, int]]:
     return tokens
 
 
+def _called_a_stock(text: str, code: str) -> bool:
+    return any(code in re.findall(_CODE, match.group(1)) for match in _CALLED_A_STOCK.finditer(text))
+
+
 def _find_link(text: str, tokens: list[tuple[str, int, int]], code: str, name: str | None) -> LinkMatch | None:
     upper = code.upper()
     if upper in GENERIC_TICKER_TOKENS:
         return None
-    if re.search(rf"(?<![A-Za-z0-9]){re.escape(upper)}(?![A-Za-z0-9])", text):
+    if re.search(rf"(?<![A-Za-z0-9]){re.escape(upper)}(?![A-Za-z0-9])", text) and (
+        upper not in AMBIGUOUS_TICKERS or _called_a_stock(text, upper)
+    ):
         return LinkMatch("ticker", upper)
     core = core_name(name)
     if not _usable_core(core):

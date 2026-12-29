@@ -13,7 +13,7 @@ const STEPS = [
   },
   {
     title: 'Gắn mã và chấm điểm',
-    body: 'Khớp mã và tên doanh nghiệp trong tiêu đề và tóm tắt. Chấm sắc thái từ −1 đến +1 bằng từ điển từ khoá.',
+    body: 'Khớp mã và tên doanh nghiệp trong tiêu đề và tóm tắt. Mã trùng với từ thường, như HCM hay BOT, chỉ được nhận khi câu nói rõ đó là cổ phiếu. Chấm sắc thái từ −1 đến +1 bằng từ điển từ khoá.',
   },
   {
     title: 'Đo phản ứng giá',

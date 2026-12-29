@@ -49,3 +49,15 @@ def test_news_carries_no_prewritten_impact_text(stored_news):
     assert item["relatedSymbols"] == ["HPG"]
     assert not [key for key in item if "impact" in key.lower()]
     assert item["reactions"][0]["t1"]["status"] == "pending"
+
+
+def test_a_stored_link_that_no_longer_has_a_reason_is_not_shown(stored_news, client):
+    hcm = ("HCM", "Công ty Cổ phần Chứng khoán Thành phố Hồ Chí Minh")
+    wrong = stored_news("TP HCM đề xuất chi 3.000 tỷ đồng làm đường", hcm)
+    right = stored_news("Cổ phiếu HCM tăng trần", hcm)
+    assert (wrong["relatedSymbols"], wrong["linkEvidence"], wrong["reactions"]) == ([], [], [])
+    assert right["relatedSymbols"] == ["HCM"]
+    listed = client.get("/api/v1/news", params={"symbol": "HCM"}).json()
+    ids = {item["id"] for item in listed["items"]}
+    assert right["id"] in ids and wrong["id"] not in ids
+    assert listed["total"] == len(listed["items"])

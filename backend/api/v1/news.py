@@ -63,6 +63,7 @@ async def list_news(
         total = await session.scalar(count_stmt) or 0
         articles = list((await session.scalars(stmt)).all())
         related = {}
+        links = []
         symbol_rows = []
         event_rows = []
         if articles:
@@ -70,8 +71,6 @@ async def list_news(
                 select(NewsSymbol.article_id, NewsSymbol.symbol)
                 .where(NewsSymbol.article_id.in_([article.id for article in articles]))
             )).all()
-            for article_id, ticker in links:
-                related.setdefault(article_id, []).append(ticker)
             symbol_rows = list((await session.execute(
                 select(Symbol.symbol, Symbol.name).where(
                     Symbol.symbol.in_({ticker for _, ticker in links})
@@ -83,10 +82,21 @@ async def list_news(
                 )
             )).all())
 
+    symbol_names = {symbol: name for symbol, name in symbol_rows}
+    evidence = {}
+    for article in articles:
+        stored = sorted(ticker for article_id, ticker in links if article_id == article.id)
+        # A stored link outlives a stricter matcher. Without a reason in the text it is not shown.
+        evidence[article.id] = [row for row in _link_evidence(article, stored, symbol_names) if row["matchType"]]
+        related[article.id] = [row["symbol"] for row in evidence[article.id]]
+    if symbol:
+        shown = [article for article in articles if symbol.upper() in related[article.id]]
+        total -= len(articles) - len(shown)  # exact while the list fits on one page
+        articles = shown
+
     events_by_article = {}
     for event in event_rows:
         events_by_article.setdefault(event.article_id, {})[event.symbol] = event
-    symbol_names = {symbol: name for symbol, name in symbol_rows}
 
     def window_payload(event, horizon: str):
         return {
@@ -150,10 +160,7 @@ async def list_news(
             "sentimentScore": float(article.sentiment_score),
             "sentimentMethod": "keyword-baseline",
             "relatedSymbols": sorted(related.get(article.id, [])),
-            "linkEvidence": _link_evidence(
-                article, sorted(related.get(article.id, [])),
-                symbol_names,
-            ),
+            "linkEvidence": evidence[article.id],
             "reactions": reactions_for(article.id),
             "url": article.url,
         } for article in articles],

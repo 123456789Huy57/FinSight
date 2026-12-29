@@ -1,6 +1,8 @@
 import unicodedata
 from types import SimpleNamespace
 
+import pytest
+
 from api.v1.news import _link_evidence
 from domain.ticker_linking import LinkMatch, core_name, find_link, related_symbols
 
@@ -91,3 +93,30 @@ def test_link_evidence_prefers_headline_then_summary() -> None:
 def test_link_evidence_accepts_missing_summary_and_name() -> None:
     article = SimpleNamespace(title="HPG tăng", summary=None)
     assert _link_evidence(article, ["HPG"], {})[0]["matchType"] == "ticker"
+
+
+EVERYDAY = [
+    ("HCM", "Công ty Cổ phần Chứng khoán Thành phố Hồ Chí Minh"), ("HDB", "Ngân hàng TMCP Phát triển Thành phố Hồ Chí Minh"),
+    ("SJC", "Công ty Cổ phần Sông Đà 1.01"), ("BOT", "Công ty Cổ phần BOT Cầu Thái Hà"), ("API", "Công ty Cổ phần Đầu tư Châu Á"),
+    ("TOP", "Công ty Cổ phần Phân phối Top One"), ("ICT", "Công ty Cổ phần Viễn thông - Tin học Bưu điện"), ("LLM", "Tổng Công ty Lắp máy Việt Nam"),
+    ("TTF", "Công ty Cổ phần Tập đoàn Kỹ nghệ Gỗ Trường Thành"), ("SSI", "Công ty Cổ phần Chứng khoán SSI"), ("DDN", "Công ty Cổ phần Đầu tư Đà Nẵng"),
+]
+
+
+@pytest.mark.parametrize("text", [
+    "TP HCM đề xuất chi 3.000 tỷ đồng làm đường", "TP.HCM mở rộng metro", "Giá nhà tại Thành phố Hồ Chí Minh tăng", "Giá thuê ở TP. Hồ Chí Minh giảm",
+    "Giá vàng SJC lập đỉnh", "Dự án BOT giao thông vướng mắc", "Ngân hàng mở API cho fintech", "TOP 20 doanh nghiệp lớn nhất",
+    "Ngành ICT Việt Nam tăng trưởng", "Mô hình LLM mới của Google", "Giá khí TTF tại châu Âu tăng", "Cổ phiếu tại TP HCM được quan tâm",
+    "Mã nguồn API mở", "Cổ phiếu ngành ICT hút tiền", "Đà Nẵng mở rộng cảng Liên Chiểu",
+])
+def test_everyday_words_that_are_also_tickers_do_not_link(text) -> None:
+    assert related_symbols(text, EVERYDAY) == []
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Cổ phiếu HCM tăng trần", ["HCM"]), ("Chứng khoán HSC (HOSE: HCM) báo lãi", ["HCM"]), ("Lãi của HSC (mã HCM) tăng", ["HCM"]),
+    ("Mã SJC bị hủy niêm yết", ["SJC"]), ("Cổ phiếu SSI, HCM và TTF tăng trần", ["HCM", "TTF", "SSI"]), ("Cổ phiếu HDB tăng", ["HDB"]),
+    ("HDB và SSI dẫn đầu", ["HDB", "SSI"]), ("Gỗ Trường Thành báo lỗ", []), ("Kỹ nghệ Gỗ Trường Thành báo lỗ", ["TTF"]),
+])
+def test_the_same_tickers_link_when_the_text_says_it_is_a_stock(text, expected) -> None:
+    assert related_symbols(text, EVERYDAY) == expected

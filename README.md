@@ -47,13 +47,20 @@ Khi một nền tảng gắn mã cổ phiếu vào bản tin, người đọc m�
 
 ## Lỗi gắn nhầm mã
 
-Một tin về Nvidia từng bị gắn với CEO, LAI và TRA. Mình viết lại thuật toán và so ba phiên bản trên 76 tiêu đề gán nhãn tay:
+Một tin về Nvidia từng bị gắn với CEO, LAI và TRA. Mình viết lại thuật toán và so ba phiên bản trên 76 tiêu đề gán nhãn tay, với danh mục 30 mã (27 mã thật, 3 mã tự đặt để thử):
 
 | Phiên bản | Liên kết sai / liên kết đã gắn | Precision | Recall |
 |---|---:|---:|---:|
 | v0, so khớp đơn giản | 10 / 52 | 0,808 | 0,808 |
 | v1, bản đã chạy trước khi sửa | 4 / 43 | 0,907 | 0,750 |
 | v2, bản hiện tại | 1 / 43 | 0,977 | 0,808 |
+
+**Các số này không đại diện cho bản chạy thật.** Danh mục thật có khoảng 1.500 mã. Bộ thử không có HCM, SJC, BOT, API, nên không thấy một lỗi phát hiện ngày 29/12/2026: "TP HCM", "giá vàng SJC", "dự án BOT" bị gắn vào ba công ty cùng tên, và "Thành phố Hồ Chí Minh" bị gắn vào HCM và HDB. Đã sửa bằng hai quy tắc:
+
+- Mã trùng với từ thường chỉ được nhận khi câu nói rõ đó là cổ phiếu, ví dụ "cổ phiếu HCM", "mã HCM", "(HOSE: HCM)".
+- Tên tỉnh, thành phố không được dùng làm tên công ty.
+
+Sau khi sửa, 76 tiêu đề vẫn cho đúng các số trong bảng, và 24 câu thử tự viết về mã trùng từ đều đúng. Đó là câu dùng để sửa nên không phải phép đo. **Chưa đo trên tiêu đề thật có mã trùng từ.** Biết trước còn hai chỗ yếu: "SSI, HCM và VCI dẫn đầu" bỏ sót HCM vì không có chữ "cổ phiếu", còn "Cổ phiếu TOP đầu ngành" vẫn gắn nhầm mã TOP. Danh sách mã trùng từ do AI soạn, chưa đối chiếu với danh mục của sở.
 
 Chênh lệch giữa v1 và v2 theo từng tiêu đề chưa đạt mức ý nghĩa thống kê (McNemar p = 0,070), vì bộ dữ liệu còn nhỏ. Tính lại bằng `python docs/paper/eval_linking.py`. Bài viết đầy đủ: [docs/paper/paper.md](docs/paper/paper.md).
 
