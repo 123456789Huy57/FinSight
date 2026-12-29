@@ -129,8 +129,8 @@ export default function Landing() {
 
 const FEATURES = [
   { title: 'Bản đồ nhiệt', body: 'Cả sàn theo ngành, cỡ ô theo vốn hoá hoặc thanh khoản.' },
-  { title: 'Tin gắn mã', body: 'Tin tài chính được lọc trùng và gắn đúng mã liên quan.' },
-  { title: 'Phản ứng giá', body: 'Xem tin nào thật sự đi kèm biến động giá.' },
+  { title: 'Tin gắn mã', body: 'Tin được lọc trùng, gắn với mã liên quan và ghi từ nào khiến mã được gắn.' },
+  { title: 'Phản ứng giá', body: 'Đo biến động sau 1 và 5 phiên. Nguồn giá đang dừng từ 10/11/2026.' },
 ];
 
 const IMPACTS = [

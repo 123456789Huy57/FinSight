@@ -150,3 +150,6 @@
 - FE-63: dải "Giá cũ" ở đáy màn hình, nhãn phiên giao dịch không còn chấm xanh khi giá cũ. Dữ liệu minh hoạ hoặc API lỗi thì không báo.
 - Bỏ thẻ `main` lồng nhau ở 4 trang. Bản đồ nhiệt đổi màu đậm nhất để chữ trắng đạt tương phản 4,5. axe trên 6 trang, 1440 và 390 px, với dữ liệu quy mô thật: từ 5 loại lỗi còn 0. Với dữ liệu minh hoạ còn một cảnh báo có từ trước ở nhãn ô "0.00%" của bản đồ nhiệt.
 - Kiểm tra: chạy bước tin với RSS giả trên PostgreSQL riêng, hai lần liên tiếp, lần hai không thêm dòng trùng. Giao diện thử với giá cũ 45 ngày, giá mới và dữ liệu minh hoạ. 106 test backend, Ruff, mypy; 31 test frontend, lint, build đều qua. Chưa kiểm trên Render.
+
+## 29/12/2026: BE-22 (bổ sung sau, AI viết code)
+- BE-22: bỏ khối "Tác động cụ thể" ở trang Tin tức và bốn trường `possibleImpact`, `observedImpact`, `impactConfidence`, `impactDetail` của `/api/v1/news`. Đoạn chữ này viết sẵn và chọn theo chuỗi con, nên "tại", "hai", "lãi" khớp với "ai". Trên 48 tiêu đề thật trong bộ thử, 15 tiêu đề bị ghi là tin về nhu cầu chip và cả 15 đều sai. Số đo T+1 và T+5 không đổi.
