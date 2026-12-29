@@ -220,6 +220,7 @@ export function MarketHeatmap({
                       {s.symbol}
                     </span>
                   )}
+                  {showPct && ' '}
                   {showPct && (
                     <span
                       className="mt-[0.3em] font-medium leading-none tabular-nums text-white"

@@ -4,6 +4,7 @@ import { X, Sparkles, TrendingUp, ShieldAlert, Eye, Zap, Cpu, BookOpen, Loader2 
 import { useEffect, useState } from 'react'
 import type { AIExplainRequest, AIExplainResponse } from '@/lib/api'
 import { explainItem } from '@/lib/api'
+import { aiErrorText } from '@/lib/ai-chat'
 import { useAiEnabled } from '@/lib/useAiEnabled'
 import { EmptyState } from '@/components/fs'
 
@@ -32,7 +33,7 @@ export function ExplainPanel({ isOpen, onClose, request }: Props) {
   const aiEnabled = useAiEnabled()
   const [data, setData] = useState<AIExplainResponse | null>(null)
   const [loading, setLoading] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -40,12 +41,12 @@ export function ExplainPanel({ isOpen, onClose, request }: Props) {
     let cancelled = false
     setLoading(true)
     setData(null)
-    setFailed(false)
+    setFailed(null)
 
     explainItem(request)
       .then((res) => { if (!cancelled) setData(res) })
       // Không có câu trả lời thì nói là không có, không dựng nhận định thay thế.
-      .catch(() => { if (!cancelled) setFailed(true) })
+      .catch((error) => { if (!cancelled) setFailed(aiErrorText(error)) })
       .finally(() => { if (!cancelled) setLoading(false) })
 
     return () => { cancelled = true }
@@ -80,6 +81,8 @@ export function ExplainPanel({ isOpen, onClose, request }: Props) {
             </div>
           </div>
           <button
+            type="button"
+            aria-label="Đóng phần giải thích"
             onClick={onClose}
             className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--fs-muted)] hover:bg-[var(--fs-surface)] hover:text-[var(--fs-ink)] transition-colors"
           >
@@ -101,7 +104,7 @@ export function ExplainPanel({ isOpen, onClose, request }: Props) {
 
           {failed && !loading && (
             <div role="alert">
-              <EmptyState title="Chưa lấy được phần giải thích" hint="Dịch vụ giải thích không phản hồi." action={{ label: 'Thử lại', onClick: () => setAttempt((n) => n + 1) }} />
+              <EmptyState title="Chưa có phần giải thích" hint={failed} action={{ label: 'Thử lại', onClick: () => setAttempt((n) => n + 1) }} />
             </div>
           )}
 

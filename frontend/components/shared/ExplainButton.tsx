@@ -39,7 +39,7 @@ export function ExplainButton({ onClick, label, size = 'sm', className = '' }: E
         cursor-pointer select-none whitespace-nowrap ${className}`}
     >
       <Sparkles className="w-3 h-3" />
-      Explain
+      Giải thích
     </button>
   )
 }

@@ -109,7 +109,8 @@ async def request_context(request: Request, call_next):
 @app.exception_handler(HTTPException)
 async def api_http_error(request: Request, exc: HTTPException):
     if request.url.path.startswith("/api/v1/"):
-        code = {404: "NOT_FOUND", 401: "UNAUTHORIZED", 409: "CONFLICT", 422: "VALIDATION_ERROR"}.get(exc.status_code, "REQUEST_ERROR")
+        code = {404: "NOT_FOUND", 401: "UNAUTHORIZED", 409: "CONFLICT", 422: "VALIDATION_ERROR",
+                429: "RATE_LIMITED", 503: "SERVICE_UNAVAILABLE"}.get(exc.status_code, "REQUEST_ERROR")
         message = exc.detail if isinstance(exc.detail, str) else "The request could not be completed"
         return JSONResponse(status_code=exc.status_code, content={"error": {"code": code, "message": message}})
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail}, headers=exc.headers)

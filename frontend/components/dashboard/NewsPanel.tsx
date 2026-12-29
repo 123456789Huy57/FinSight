@@ -79,7 +79,7 @@ export function NewsPanel({ items, loading, onRetry, onExplain, className = '' }
                       {item.affectedTickers.slice(0, 3).map((t) => <SymbolChip key={t} symbol={t} />)}
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">
+                  <td className="px-5 py-3 text-right tabular-nums sm:whitespace-nowrap">
                     <Reaction r={item.reactions?.[0]} />
                   </td>
                 </tr>

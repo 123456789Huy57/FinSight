@@ -18,8 +18,14 @@ def test_v1_meta_and_market_status_replace_legacy_routes(client):
 
 
 def test_v1_ai_routes_keep_request_and_response_shapes(client, monkeypatch):
-    monkeypatch.setattr(meta_ai, "ai_explain_service", lambda payload: {"title": payload["title"]})
-    monkeypatch.setattr(meta_ai, "ai_chat_service", lambda question, context: f"{question}:{context['type']}")
+    async def explain(payload):
+        return {"title": payload["title"]}
+
+    async def chat(question, context):
+        return f"{question}:{context['type']}"
+
+    monkeypatch.setattr(meta_ai, "explain_async", explain)
+    monkeypatch.setattr(meta_ai, "chat_async", chat)
 
     explanation = client.post("/api/v1/ai/explain", json={"type": "stock", "title": "FPT"})
     chat = client.post("/api/v1/ai/chat", json={"question": "Giá?", "context_type": "stock"})

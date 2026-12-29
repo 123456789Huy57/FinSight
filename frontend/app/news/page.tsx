@@ -6,6 +6,7 @@ import { NewsCard, classifyImpact } from '@/components/news/NewsCard'
 import type { ImpactClass } from '@/components/news/NewsCard'
 import { ExplainPanel } from '@/components/ai/LazyExplainPanel'
 import { ChatWidget } from '@/components/ai/ChatWidget'
+import { newsForAI } from '@/lib/ai-chat'
 import { Skeleton } from '@/components/shared/Skeleton'
 import { EmptyState, Panel, PageHeader, Segmented } from '@/components/fs'
 import { getNewsIntelligence } from '@/lib/api'
@@ -359,7 +360,7 @@ export default function NewsPage() {
         contextData={{
           type: 'news',
           title: 'Tin tức',
-          data: { items: items.slice(0, 5) },
+          data: { items: newsForAI(items) },
         }}
       />
     </>

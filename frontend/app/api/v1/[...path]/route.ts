@@ -33,6 +33,9 @@ async function boundedBody(request: NextRequest): Promise<string | null> {
 async function proxy(request: NextRequest, path: string[]) {
   const target = new URL(`/api/v1/${path.map(encodeURIComponent).join('/')}`, BACKEND_URL)
   target.search = request.nextUrl.search
+  // Backend chỉ thấy địa chỉ của proxy này. Giới hạn lượt AI cần địa chỉ người dùng;
+  // địa chỉ này giả được, nên mức chung mỗi ngày ở backend mới là thứ chặn chi phí.
+  const client = path[0] === 'ai' ? request.headers.get('x-forwarded-for')?.split(',')[0].trim() : ''
   try {
     const body = ['GET', 'HEAD'].includes(request.method) ? undefined : await boundedBody(request)
     if (body === null) {
@@ -47,6 +50,7 @@ async function proxy(request: NextRequest, path: string[]) {
         'Content-Type': request.headers.get('content-type') ?? 'application/json',
         ...(request.headers.get('cookie') ? { Cookie: request.headers.get('cookie')! } : {}),
         ...(request.headers.get('authorization') ? { Authorization: request.headers.get('authorization')! } : {}),
+        ...(client ? { 'X-FinSight-Client': client } : {}),
       },
       body,
       cache: 'no-store',

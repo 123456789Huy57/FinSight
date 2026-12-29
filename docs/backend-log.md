@@ -153,3 +153,7 @@
 
 ## 29/12/2026: BE-22 (bổ sung sau, AI viết code)
 - BE-22: bỏ khối "Tác động cụ thể" ở trang Tin tức và bốn trường `possibleImpact`, `observedImpact`, `impactConfidence`, `impactDetail` của `/api/v1/news`. Đoạn chữ này viết sẵn và chọn theo chuỗi con, nên "tại", "hai", "lãi" khớp với "ai". Trên 48 tiêu đề thật trong bộ thử, 15 tiêu đề bị ghi là tin về nhu cầu chip và cả 15 đều sai. Số đo T+1 và T+5 không đổi.
+- BE-23: bỏ các đoạn trả lời viết sẵn khi model AI lỗi (`_mock_explanation`, `_mock_chat` và phần đồng bộ không route nào dùng). Model lỗi, trả rỗng hoặc JSON không có `summary` thì `/ai/*` trả 503. Trước đó HPG đang giảm vẫn nhận câu "Độ rộng tích cực từ số lượng mã tăng".
+- `core/ai_quota.py`: 20 lượt mỗi phút một người, 200 lượt mỗi ngày cả web, trừ lượt trước khi đọc database. Proxy Next gửi địa chỉ người dùng qua `X-FinSight-Client`, chỉ cho đường dẫn `ai`; giới hạn đăng nhập không đổi. Câu quá 1.000 ký tự trả 422. Dữ liệu trang gửi kèm quá dài thì cắt bớt, không báo lỗi; trang Tin tức và Tổng quan chỉ gửi tiêu đề, tóm tắt, mã.
+- `.env.example` để trống `OPENROUTER_API_KEY`. Bản cũ có chữ giữ chỗ nên làm theo README là khung AI hiện ra với khóa sai.
+- Kiểm tra: 120 test backend, Ruff, mypy; 36 test frontend, lint, build. Chạy thử với khóa giả và chặn mạng: hỏi và giải thích đều báo AI không trả lời, lần 21 trong một phút bị từ chối. axe 0 lỗi ở 5 trang, 1440 và 390 px. Chưa thử với AI thật và chưa kiểm trên Render.

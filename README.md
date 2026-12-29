@@ -34,7 +34,8 @@ Khi một nền tảng gắn mã cổ phiếu vào bản tin, người đọc m�
 
 ## AI trong sản phẩm
 
-- Gemini hoặc OpenRouter giải thích một mã, một chỉ số hoặc một bản tin khi người dùng bấm vào. Không có key thì giao diện ẩn phần này.
+- Gemini hoặc OpenRouter giải thích một mã, một chỉ số hoặc một bản tin khi người dùng bấm vào. Không có key thì giao diện ẩn phần này. Model lỗi thì web ghi "AI không trả lời", không hiện đoạn viết sẵn thay thế.
+- Giới hạn: 20 lượt mỗi phút một người, 200 lượt mỗi ngày cho cả web, mỗi câu tối đa 1.000 ký tự. Số lượt đếm trong bộ nhớ nên mất khi máy chủ khởi động lại. Địa chỉ người dùng giả được, và một người có thể dùng hết lượt chung trong ngày, nên khi có key thật cần đặt thêm hạn mức chi ở trang nhà cung cấp.
 - Việc gắn mã và chấm sắc thái tin dùng quy tắc và từ điển, không phải mô hình AI, và giao diện không ghi là AI.
 
 ## Cách làm việc với AI khi viết code

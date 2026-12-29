@@ -3,6 +3,7 @@
 import { MessageCircle, X, Send, Loader2, Sparkles, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { chatWithAI } from '@/lib/api'
+import { aiErrorText, MAX_QUESTION } from '@/lib/ai-chat'
 import { useAiEnabled } from '@/lib/useAiEnabled'
 
 interface Message {
@@ -37,8 +38,8 @@ export function ChatWidget({ contextData }: ChatWidgetProps) {
     try {
       const res = await chatWithAI(q, contextData)
       setMessages((prev) => [...prev, { role: 'ai', text: res.response }])
-    } catch {
-      setMessages((prev) => [...prev, { role: 'ai', text: 'Xin lỗi, có lỗi kết nối. Hãy thử lại.' }])
+    } catch (error) {
+      setMessages((prev) => [...prev, { role: 'ai', text: aiErrorText(error) }])
     } finally {
       setLoading(false)
       setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
@@ -53,6 +54,7 @@ export function ChatWidget({ contextData }: ChatWidgetProps) {
       {!open && (
         <button
           type="button"
+          aria-label="Hỏi AI"
           onClick={() => { setOpen(true); setTimeout(() => inputRef.current?.focus(), 150) }}
           className="fixed bottom-6 right-6 z-50 w-12 h-12 rounded-full bg-primary
             flex items-center justify-center text-white hover:bg-primary-hover
@@ -81,12 +83,15 @@ export function ChatWidget({ contextData }: ChatWidgetProps) {
                 type="button"
                 onClick={() => setMessages([{ role: 'ai', text: 'Hỏi về một mã, ngành hoặc bản tin.' }])}
                 title="Xóa cuộc hội thoại"
+                aria-label="Xóa cuộc hội thoại"
                 className="w-7 h-7 flex items-center justify-center rounded-lg text-[var(--fs-muted)] hover:bg-[var(--fs-surface)] hover:text-[var(--fs-down)] transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             )}
             <button
+              type="button"
+              aria-label="Đóng khung hỏi AI"
               onClick={() => setOpen(false)}
               className="w-7 h-7 flex items-center justify-center rounded-lg text-[var(--fs-muted)] hover:bg-[var(--fs-surface)] hover:text-foreground transition-colors"
             >
@@ -158,6 +163,8 @@ export function ChatWidget({ contextData }: ChatWidgetProps) {
               ref={inputRef}
               type="text"
               value={input}
+              maxLength={MAX_QUESTION}
+              aria-label="Câu hỏi cho AI"
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }}
               placeholder="Hỏi về thị trường..."
@@ -166,6 +173,7 @@ export function ChatWidget({ contextData }: ChatWidgetProps) {
             />
             <button
               type="button"
+              aria-label="Gửi"
               onClick={() => void send()}
               disabled={loading || !input.trim()}
               className="w-9 h-9 flex items-center justify-center rounded-lg bg-primary text-white

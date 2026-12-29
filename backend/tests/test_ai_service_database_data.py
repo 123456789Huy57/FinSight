@@ -1,18 +1,24 @@
+import asyncio
 import json
-
-import pandas as pd
+from types import SimpleNamespace
 
 from services import ai_service
 
 
-def test_technical_snapshot_uses_database_vnd_values(monkeypatch):
-    monkeypatch.setattr(
-        ai_service,
-        "_read_history",
-        lambda symbol: pd.DataFrame({"close": [40_000 + index * 100 for index in range(25)]}),
-    )
+def _use_stored_prices(monkeypatch):
+    async def bars(_symbol, limit=252):  # newest first, as the query returns them
+        return [SimpleNamespace(close=40_000 + index * 100) for index in reversed(range(25))]
 
-    snapshot = ai_service._technical_snapshot("FPT")
+    async def quote(_symbol):
+        return {"current_price": 42_400, "volume": 123_000}
+
+    monkeypatch.setattr(ai_service, "_load_price_bars", bars)
+    monkeypatch.setattr(ai_service, "_load_quote", quote)
+
+
+def test_technical_snapshot_uses_database_vnd_values(monkeypatch):
+    _use_stored_prices(monkeypatch)
+    snapshot = asyncio.run(ai_service._technical_snapshot_async("FPT"))
 
     assert snapshot is not None
     assert snapshot["last_price"] == 42_400
@@ -21,13 +27,7 @@ def test_technical_snapshot_uses_database_vnd_values(monkeypatch):
 
 def test_chat_enriches_from_persisted_data_without_legacy_provider_calls(monkeypatch):
     captured = {}
-
-    monkeypatch.setattr(ai_service, "_read_quote", lambda symbol: {
-        "current_price": 42_400, "volume": 123_000,
-    })
-    monkeypatch.setattr(ai_service, "_read_history", lambda symbol: pd.DataFrame({
-        "close": [40_000 + index * 100 for index in range(25)],
-    }))
+    _use_stored_prices(monkeypatch)
 
     def capture(messages):
         captured.update(json.loads(messages[1]["content"]))
@@ -35,7 +35,7 @@ def test_chat_enriches_from_persisted_data_without_legacy_provider_calls(monkeyp
 
     monkeypatch.setattr(ai_service, "_call_openrouter", capture)
 
-    answer = ai_service.chat("Phân tích FPT", context={"symbol": "FPT"})
+    answer = asyncio.run(ai_service.chat_async("Phân tích FPT", context={"symbol": "FPT"}))
 
     enriched = captured["context"]
     assert enriched["snapshot"] == {"last_price": 42_400, "volume": 123_000}

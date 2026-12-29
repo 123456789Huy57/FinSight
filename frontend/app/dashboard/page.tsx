@@ -11,6 +11,7 @@ import { Watchlist } from '@/components/dashboard/Watchlist'
 import { NewsPanel } from '@/components/dashboard/NewsPanel'
 import { ExplainPanel } from '@/components/ai/LazyExplainPanel'
 import { ChatWidget } from '@/components/ai/ChatWidget'
+import { newsForAI } from '@/lib/ai-chat'
 import { EmptyState, PageHeader } from '@/components/fs'
 import { MarketHeatmapLive } from '@/components/market/MarketHeatmapLive'
 import { MarketStatusBadge } from '@/components/shared/MarketStatusBadge'
@@ -69,7 +70,7 @@ export default function DashboardPage() {
       topGainers: gainers.slice(0, 5),
       topLosers: losers.slice(0, 5),
       leadingSectors: sectors?.leading?.slice(0, 5) ?? [],
-      news: news.slice(0, 5),
+      news: newsForAI(news),
     },
   }), [indices, breadth, gainers, losers, sectors, news])
 
